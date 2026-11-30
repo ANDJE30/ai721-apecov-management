@@ -3,7 +3,7 @@ import { Mail, MapPin } from "lucide-react";
 import { ContactForm } from "@/components/public/public-forms";
 import { getSettings } from "@/lib/settings";
 
-export const metadata: Metadata = { title: "Contact", description: "Écrire au Secrétariat de l'APECOV." };
+export const metadata: Metadata = { title: "Contact", description: "Écrire au Secrétariat général de l'APECOV : questions, dons, partenariats. Collège François-Xavier Vogt, Yaoundé.", alternates: { canonical: "/contact" } };
 
 export default async function ContactPage() {
   const s = await getSettings();

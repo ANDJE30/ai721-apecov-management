@@ -4,8 +4,7 @@ import { getLegal } from "@/lib/public-data";
 
 export const metadata: Metadata = {
   title: "Statuts",
-  description: "Statuts de l'APECOV adoptés en Assemblée générale au Collège Vogt le 22 janvier 2020.",
-};
+  description: "Statuts de l'APECOV adoptés en Assemblée générale au Collège Vogt le 22 janvier 2020.", alternates: { canonical: "/statuts" } };
 
 export default async function StatutsPage() {
   const articles = await getLegal("STATUTS");

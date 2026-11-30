@@ -9,6 +9,18 @@ const SESSION_COOKIES = ["__Host-apecov_session", "apecov_session"];
  */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "").split(",")[0].trim().toLowerCase();
+  const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
+
+  // HTTPS forcé : toute requête arrivée en HTTP au proxy de l'hébergeur est redirigée.
+  if (process.env.NODE_ENV === "production" && !local && request.headers.get("x-forwarded-proto") === "http") {
+    return NextResponse.redirect(`https://${host}${pathname}${search}`, 308);
+  }
+  // Domaine canonique (CANONICAL_HOST=apecov-ux.cm) : www et l'adresse *.onrender.com y renvoient.
+  const canonical = process.env.CANONICAL_HOST?.toLowerCase();
+  if (canonical && host && !local && host !== canonical) {
+    return NextResponse.redirect(`https://${canonical}${pathname}${search}`, 308);
+  }
   const hasSession = SESSION_COOKIES.some((c) => request.cookies.has(c));
 
   if (pathname.startsWith("/espace") && !hasSession) {

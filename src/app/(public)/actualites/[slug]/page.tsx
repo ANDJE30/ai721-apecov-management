@@ -9,7 +9,14 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await getPublicPost((await params).slug);
-  return post ? { title: post.title, description: post.excerpt ?? undefined } : { title: "Actualité introuvable" };
+  if (!post) return { title: "Actualité introuvable", robots: { index: false } };
+  const url = `/actualites/${post.slug}`;
+  return {
+    title: post.title,
+    description: post.excerpt ?? post.body.slice(0, 160),
+    alternates: { canonical: url },
+    openGraph: { type: "article", url, title: post.title, description: post.excerpt ?? undefined, publishedTime: post.publishedAt?.toISOString() },
+  };
 }
 
 export default async function PostPage({ params }: Props) {

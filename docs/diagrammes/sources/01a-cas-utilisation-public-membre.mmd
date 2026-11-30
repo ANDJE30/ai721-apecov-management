@@ -8,6 +8,8 @@ flowchart LR
     U3(["Demander l'adhésion<br/>ou la réadmission"])
     U4(["Vérifier une carte de membre<br/>par QR code"])
     U0(["Contacter le Secrétariat"])
+    U12(["Accepter ou refuser<br/>la mesure d'audience"])
+    U13(["Lire la politique de confidentialité<br/>et les conditions générales"])
   end
   subgraph MEM["Espace membre"]
     direction TB
@@ -19,6 +21,6 @@ flowchart LR
     U10(["Sécuriser son compte :<br/>mot de passe, 2FA, sessions"])
     U11(["Lire convocations, comptes<br/>rendus et documents"])
   end
-  V --- U1 & U2 & U3 & U4 & U0
+  V --- U1 & U2 & U3 & U4 & U0 & U12 & U13
   M --- U5 & U6 & U7 & U8 & U9 & U10 & U11
   classDef actor fill:#1B2A6B,color:#fff,stroke:#1B2A6B,font-weight:bold

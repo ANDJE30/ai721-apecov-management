@@ -29,8 +29,8 @@ export function MemberForm({
         <TextField name="lastName" label="Nom" required defaultValue={v("lastName")} />
         <SelectField name="gender" label="Sexe" defaultValue={v("gender")} placeholder="—" options={[{ value: "M", label: "Masculin" }, { value: "F", label: "Féminin" }]} />
         <TextField name="birthDate" type="date" label="Date de naissance" defaultValue={v("birthDate")} />
-        <TextField name="phone" label="Téléphone" inputMode="tel" defaultValue={v("phone")} placeholder="6 77 00 00 00" />
-        <TextField name="whatsapp" label="WhatsApp" inputMode="tel" defaultValue={v("whatsapp")} />
+        <TextField name="phone" label="Téléphone" inputMode="tel" defaultValue={v("phone")} placeholder="6 77 00 00 00" pattern="\+?[0-9 ]{8,20}" title="Numéro de 8 à 20 chiffres, par exemple 6 77 00 00 00" />
+        <TextField name="whatsapp" label="WhatsApp" inputMode="tel" defaultValue={v("whatsapp")} pattern="\+?[0-9 ]{8,20}" title="Numéro de 8 à 20 chiffres, par exemple 6 77 00 00 00" />
         <TextField name="email" type="email" label="E-mail" defaultValue={v("email")} />
         <TextField name="address" label="Adresse / quartier" defaultValue={v("address")} className="lg:col-span-2" />
         <TextField name="emergencyContact" label="Personne à prévenir" defaultValue={v("emergencyContact")} hint="Nom et téléphone" className="sm:col-span-2 lg:col-span-3" />

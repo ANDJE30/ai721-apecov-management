@@ -42,6 +42,7 @@ export const NAV: NavSection[] = [
       { href: "/espace/documents", label: "Documents", icon: "folder" },
       { href: "/espace/patrimoine", label: "Patrimoine", icon: "package", perm: "assets:read" },
       { href: "/espace/rapports", label: "Rapports", icon: "chart", perm: "reports:read" },
+      { href: "/espace/audience", label: "Audience du site", icon: "activity", anyPerm: ["reports:read", "content:write"] },
     ],
   },
   {

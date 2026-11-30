@@ -75,7 +75,7 @@ export default async function ElectionPage({ params }: { params: Promise<{ id: s
                       <span className="font-semibold">{c.first} {c.last}{i === 0 && c.votes > 0 ? <span className="ml-2 rounded-full bg-teal-500 px-2 py-0.5 text-[10px] text-white uppercase">En tête</span> : null}</span>
                       <span className="tabular-nums">{c.votes} voix</span>
                     </div>
-                    <ProgressBar value={c.votes} max={total} tone={i === 0 ? "bg-teal-500" : "bg-brand-400"} />
+                    <ProgressBar value={c.votes} max={total} tone={i === 0 ? "bg-teal-500" : "bg-brand-400"} label={`Part des voix : ${c.first} ${c.last}`} />
                   </li>
                 ))}
                 <li className="text-sm text-muted">Votes blancs : {blank} · Total des suffrages : {total}</li>

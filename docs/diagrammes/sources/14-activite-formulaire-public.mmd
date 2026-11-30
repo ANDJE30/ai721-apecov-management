@@ -1,0 +1,18 @@
+flowchart TD
+  A([Le visiteur clique sur Envoyer]) --> B{Champs valides<br/>dans le navigateur ?}
+  B -- non --> B1[Messages en français sous chaque champ<br/>focus sur le premier champ en erreur] --> A
+  B -- oui --> C[Envoi à l'action serveur]
+  C --> F{Schéma Zod respecté ?}
+  F -- non --> X3[Erreurs renvoyées,<br/>saisie conservée] --> A
+  F -- oui --> D{Champ piège rempli<br/>ou envoi en moins de 3 s ?}
+  D -- oui --> X1[Envoi refusé,<br/>rien n'est enregistré] --> Z([Fin])
+  D -- non --> E{Plus de 5 envois<br/>dans l'heure pour cette IP ?}
+  E -- oui --> X2[« Réessayez dans une heure »] --> Z
+  E -- non --> G{Filtre de contenu :<br/>liens, balisage, publicité,<br/>nom invalide ?}
+  G -- oui --> X4[Refus expliqué +<br/>journal public.spam_blocked] --> Z
+  G -- non --> H{Même demande<br/>déjà reçue sous 24 h ?}
+  H -- oui --> X5[« Demande déjà enregistrée »,<br/>pas de doublon] --> Z
+  H -- non --> I[Enregistrement en base<br/>notification au Secrétariat]
+  I --> J([Message de confirmation])
+  classDef dec fill:#FFF4ED,stroke:#E8692A
+  class B,D,E,F,G,H dec

@@ -1,0 +1,30 @@
+sequenceDiagram
+  autonumber
+  actor V as Visiteur
+  participant B as Navigateur
+  participant S as Serveur Next.js
+  participant DB as PostgreSQL
+  V->>B: Ouvre une page de la vitrine
+  B->>S: GET / (sans cookie de choix)
+  S-->>B: Page + bandeau « Refuser / Accepter »
+  Note over B,S: Aucune mesure tant que le visiteur n'a pas choisi
+  alt Refuser
+    V->>B: Refuser
+    B->>S: Action serveur refuseAudience
+    S-->>B: Cookie apecov_consent=refuse (6 mois)
+  else Accepter
+    V->>B: Accepter
+    B->>S: Action serveur acceptAudience
+    S-->>B: Cookie apecov_consent=accepte (6 mois)
+    loop À chaque page publique vue
+      B->>S: POST /api/audience (chemin, site d'origine)
+      S->>S: Contrôles : accord, même origine, robot,<br/>page exclue (espace, connexion…), débit
+      S->>S: Empreinte du jour = SHA-256(IP + navigateur + date + secret)<br/>l'adresse IP n'est pas conservée
+      S->>DB: page_views (jour, page, appareil, origine, empreinte)
+      S-->>B: 204
+    end
+  end
+  Note over S,DB: Purge automatique des mesures de plus de 13 mois
+  V->>B: « Gérer les cookies » en pied de page
+  B->>S: Action serveur resetConsent
+  S-->>B: Cookie supprimé, le bandeau réapparaît

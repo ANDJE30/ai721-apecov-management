@@ -1,3 +1,6 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { appUrl } from "@/lib/app-url";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -17,6 +20,13 @@ import { getCurrentBureau, getPublicPosts, getPublicStats, getUpcomingPublicEven
 import { dateFr, fmtDate, longDateFr, POSITION_LABELS } from "@/lib/format";
 import { getSettings } from "@/lib/settings";
 
+export const metadata: Metadata = {
+  title: { absolute: "APECOV · Association du Personnel du Collège Vogt, Yaoundé" },
+  description:
+    "L'APECOV réunit le personnel du Collège François-Xavier Vogt de Yaoundé : statuts, règlement intérieur, solidarité entre membres, actualités et adhésion en ligne.",
+  alternates: { canonical: "/" },
+};
+
 export default async function HomePage() {
   const [settings, stats, bureau, posts, events] = await Promise.all([
     getSettings(),
@@ -29,8 +39,23 @@ export default async function HomePage() {
     ["PRESIDENT", "VICE_PRESIDENT", "SECRETAIRE_GENERAL", "SECRETAIRE_ADJOINT", "TRESORIER"].includes(b.position),
   );
 
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const base = appUrl();
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: settings.association.name,
+    alternateName: settings.association.acronym,
+    url: base,
+    logo: `${base}/brand/logo-512.png`,
+    slogan: settings.association.motto,
+    email: settings.association.email,
+    address: { "@type": "PostalAddress", streetAddress: settings.association.address, addressLocality: "Yaoundé", addressCountry: "CM" },
+  };
+
   return (
     <>
+      <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       {/* Bandeau d'accueil */}
       <section className="relative overflow-hidden bg-brand-900 text-white">
         <div className="pointer-events-none absolute -top-40 right-[-10rem] size-[36rem] rounded-full bg-accent-500/20 blur-3xl" />
@@ -49,17 +74,17 @@ export default async function HomePage() {
               mariages et dans le deuil.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink href="/statuts" variant="accent" size="lg">
-                <BookOpenText className="size-5" /> Lire les statuts
+              <ButtonLink href="/adhesion" variant="accent" size="lg">
+                Demander mon adhésion <ArrowRight className="size-5" />
               </ButtonLink>
-              <ButtonLink href="/connexion" size="lg" variant="white">
-                Espace membre <ArrowRight className="size-5" />
-              </ButtonLink>
+              <Link href="/statuts" className="inline-flex items-center gap-2 px-2 text-sm font-semibold text-brand-100 underline-offset-4 hover:text-white hover:underline">
+                <BookOpenText className="size-4" aria-hidden /> ou lire d&apos;abord les statuts
+              </Link>
             </div>
           </div>
           <div className="relative mx-auto hidden w-full max-w-sm lg:block">
             <div className="absolute inset-6 rounded-full bg-white/10 blur-2xl" />
-            <Image src="/brand/logo-512.png" alt="Logo de l'APECOV : flamme, diamant VOGT et devise Ora et Labora" width={420} height={420} priority className="relative drop-shadow-2xl" />
+            <Image src="/brand/logo-512.png" alt="Logo de l'APECOV : flamme, diamant VOGT et devise Ora et Labora" width={420} height={420} sizes="(min-width: 1024px) 384px, 0px" priority className="relative drop-shadow-2xl" />
             <p className="mt-4 text-center font-display text-2xl text-accent-200 italic">« {settings.association.motto} »</p>
           </div>
         </div>
@@ -97,9 +122,9 @@ export default async function HomePage() {
               Promouvoir l&apos;unité du personnel du collège pour une action éducative plus efficace, œuvrer à son épanouissement
               spirituel et professionnel, et agir pour le bien-être de chaque membre.
             </p>
-            <ButtonLink href="/a-propos" variant="outline" className="mt-6">
-              Découvrir l&apos;association <ArrowRight className="size-4" />
-            </ButtonLink>
+            <Link href="/a-propos" className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300">
+              Découvrir l&apos;association <ArrowRight className="size-4" aria-hidden />
+            </Link>
           </div>
           <div>
             <p className="text-sm font-bold tracking-wide text-accent-600 uppercase">Article 5 des statuts</p>
@@ -268,14 +293,14 @@ export default async function HomePage() {
 
       {/* Appel à l'adhésion */}
       <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-accent-500 to-accent-700 px-6 py-12 text-white sm:px-12">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-accent-600 to-accent-800 px-6 py-12 text-white sm:px-12">
           <div className="pointer-events-none absolute -right-16 -bottom-24 size-72 rounded-full bg-white/10" />
           <h2 className="text-3xl font-extrabold tracking-tight">Vous travaillez au Collège Vogt ?</h2>
           <p className="mt-3 max-w-2xl text-accent-50">
             L&apos;adhésion est libre et ouverte à tout le personnel, sans exclusive (article 6 des statuts). Déposez votre demande en
             ligne : le Bureau exécutif vous recontacte.
           </p>
-          <ButtonLink href="/adhesion" size="lg" variant="white" className="mt-6 text-accent-700">
+          <ButtonLink href="/adhesion" size="lg" variant="white" className="mt-6 text-accent-800">
             Demander mon adhésion <ArrowRight className="size-5" />
           </ButtonLink>
         </div>

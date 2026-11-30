@@ -6,8 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "L'association",
-  description: "Présentation de l'APECOV : but, catégories de membres, organes, Bureau exécutif et équipes mobiles d'intervention.",
-};
+  description: "Présentation de l'APECOV : but, catégories de membres, organes, Bureau exécutif et équipes mobiles d'intervention.", alternates: { canonical: "/a-propos" } };
 
 export default async function AboutPage() {
   const bureau = await getCurrentBureau();

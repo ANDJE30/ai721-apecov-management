@@ -5,7 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  Banknote, Bell, CalendarDays, ChartColumn, FolderOpen, Gavel, HandCoins, HeartHandshake, House, KeyRound, Landmark,
+  Activity, Banknote, Bell, CalendarDays, ChartColumn, FolderOpen, Gavel, HandCoins, HeartHandshake, House, KeyRound, Landmark,
   Megaphone, Menu, Package, ScrollText, Settings, ShieldCheck, UserRound, Users, Vote, Wallet, X,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -14,7 +14,7 @@ import type { NavSection } from "./nav-config";
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   home: House, user: UserRound, bell: Bell, users: Users, landmark: Landmark, calendar: CalendarDays, vote: Vote,
   wallet: Wallet, banknote: Banknote, "hand-coins": HandCoins, heart: HeartHandshake, gavel: Gavel, folder: FolderOpen,
-  package: Package, chart: ChartColumn, megaphone: Megaphone, scroll: ScrollText, key: KeyRound, settings: Settings, shield: ShieldCheck,
+  activity: Activity, package: Package, chart: ChartColumn, megaphone: Megaphone, scroll: ScrollText, key: KeyRound, settings: Settings, shield: ShieldCheck,
 };
 
 function NavList({ sections, badges, onNavigate }: { sections: NavSection[]; badges: Record<string, number>; onNavigate?: () => void }) {
@@ -43,7 +43,7 @@ function NavList({ sections, badges, onNavigate }: { sections: NavSection[]; bad
                     <Icon className={cn("size-[18px] shrink-0", active ? "text-accent-300" : "text-brand-300 group-hover:text-brand-100")} />
                     <span className="flex-1 truncate">{it.label}</span>
                     {badge ? (
-                      <span className="rounded-full bg-accent-500 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">{badge > 99 ? "99+" : badge}</span>
+                      <span className="rounded-full bg-accent-600 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">{badge > 99 ? "99+" : badge}</span>
                     ) : null}
                   </Link>
                 </li>

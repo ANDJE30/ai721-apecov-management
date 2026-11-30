@@ -65,9 +65,10 @@ export default async function EspaceLayout({ children }: { children: React.React
           </div>
           <div className="flex items-center gap-1">
             <ThemeToggle />
-            <Link href="/espace/notifications" className="relative inline-flex size-10 items-center justify-center rounded-xl text-muted hover:bg-surface-2 hover:text-text" aria-label={`Notifications${unread.n ? ` (${unread.n} non lues)` : ""}`}>
-              <Bell className="size-5" />
-              {unread.n ? <span className="absolute top-1.5 right-1.5 flex size-4 items-center justify-center rounded-full bg-accent-500 text-[10px] font-bold text-white">{unread.n > 9 ? "9+" : unread.n}</span> : null}
+            <Link href="/espace/notifications" className="relative inline-flex size-10 items-center justify-center rounded-xl text-muted hover:bg-surface-2 hover:text-text">
+              <Bell className="size-5" aria-hidden />
+              <span className="sr-only">Notifications{unread.n ? `, ${unread.n} non lues` : ""}</span>
+              {unread.n ? <span aria-hidden className="absolute top-1.5 right-1.5 flex size-4 items-center justify-center rounded-full bg-accent-600 text-[10px] font-bold text-white">{unread.n > 9 ? "9+" : unread.n}</span> : null}
             </Link>
             <UserMenu name={name} roleLabel={ROLE_LABELS[user.role]} initials={initials(first, rest.join(" ") || first)} hasMember={Boolean(user.memberId)} />
           </div>

@@ -1,5 +1,3 @@
-@import "@fontsource-variable/inter/wght.css";
-@import "@fontsource-variable/plus-jakarta-sans/wght.css";
 @import "tailwindcss";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -30,8 +28,8 @@
 }
 
 @theme inline {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Plus Jakarta Sans Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -60,7 +58,7 @@
   --color-accent-300: #fda271;
   --color-accent-400: #f97b3d;
   --color-accent-500: #e8692a;
-  --color-accent-600: #d14f15;
+  --color-accent-600: #c2410c; /* texte et boutons : contraste 5,2 sur blanc (WCAG AA) */
   --color-accent-700: #ad3c13;
   --color-accent-800: #8a3216;
   --color-accent-900: #702b15;
@@ -109,6 +107,12 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+/* Mode sombre : les textes orange foncés deviennent clairs pour garder un contraste AA. */
+[data-theme="dark"] .text-accent-600,
+[data-theme="dark"] .text-accent-700 {
+  color: var(--color-accent-300);
 }
 
 @layer components {

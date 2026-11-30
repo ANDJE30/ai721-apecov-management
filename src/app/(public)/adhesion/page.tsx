@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CheckCircle2 } from "lucide-react";
 import { MembershipForm } from "@/components/public/public-forms";
 
-export const metadata: Metadata = { title: "Adhérer", description: "Demande d'adhésion ou de réadmission à l'APECOV." };
+export const metadata: Metadata = { title: "Adhérer", description: "Demande d'adhésion ou de réadmission à l'APECOV en ligne, ouverte à tout le personnel du Collège Vogt.", alternates: { canonical: "/adhesion" } };
 
 export default function AdhesionPage() {
   return (

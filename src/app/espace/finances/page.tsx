@@ -213,7 +213,7 @@ async function Budget({ canWrite, startMonth }: { canWrite: boolean; startMonth:
                   <span className="font-medium">{l.label}</span>
                   <span className="tabular-nums">{fcfa(a)} / {fcfa(l.plannedAmount)}</span>
                 </div>
-                <ProgressBar value={a} max={l.plannedAmount} tone={dir === "RECETTE" ? "bg-teal-500" : a > l.plannedAmount ? "bg-red-500" : "bg-accent-500"} />
+                <ProgressBar label={`Réalisé : ${l.label}`} value={a} max={l.plannedAmount} tone={dir === "RECETTE" ? "bg-teal-500" : a > l.plannedAmount ? "bg-red-500" : "bg-accent-500"} />
               </li>
             );
           })}

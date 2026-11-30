@@ -4,8 +4,8 @@ import { cn } from "@/lib/cn";
 
 export function Logo({ size = 40, withText = true, className, href = "/" }: { size?: number; withText?: boolean; className?: string; href?: string }) {
   return (
-    <Link href={href} className={cn("inline-flex items-center gap-3", className)} aria-label="APECOV, accueil">
-      <Image src="/brand/logo.png" alt="" width={size} height={size} priority className="shrink-0" />
+    <Link href={href} className={cn("inline-flex items-center gap-3", className)} aria-label={withText ? undefined : "APECOV, accueil"}>
+      <Image src="/brand/logo.png" alt="" width={size} height={size} sizes={`${size}px`} priority className="shrink-0" />
       {withText ? (
         <span className="leading-tight">
           <span className="block font-display text-[17px] font-extrabold tracking-tight text-brand-800 dark:text-white">APECOV</span>

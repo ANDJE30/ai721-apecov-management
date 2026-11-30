@@ -1,5 +1,6 @@
 "use server";
 
+import { and, eq, gt, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { contactMessages, membershipRequests } from "@/db/schema";
@@ -8,6 +9,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { requestMeta } from "@/lib/request";
 import { notifyRoles } from "@/lib/notify";
 import { audit } from "@/lib/audit";
+import { spamReason } from "@/lib/spam";
 
 /** Anti-robots : champ piège invisible + délai minimal de remplissage. */
 async function guard(form: FormData, key: string) {
@@ -33,6 +35,17 @@ const adhesionSchema = z.object({
 export async function submitMembershipAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   return runAction(adhesionSchema, form, async (d) => {
     await guard(form, "adhesion");
+    const spam = spamReason({ firstName: d.firstName, lastName: d.lastName, collegeFunction: d.collegeFunction, message: d.message });
+    if (spam) {
+      await audit(null, "public.spam_blocked", "membership_request", null, { reason: spam });
+      throw new UserError("Votre demande n'a pas pu être envoyée. Retirez les liens ou le texte promotionnel puis réessayez.");
+    }
+    const since = new Date(Date.now() - 24 * 3600 * 1000);
+    const [dup] = await db
+      .select({ id: membershipRequests.id })
+      .from(membershipRequests)
+      .where(and(eq(membershipRequests.phone, d.phone), eq(membershipRequests.status, "EN_ATTENTE"), gt(membershipRequests.createdAt, since)));
+    if (dup) return { ok: true, message: "Votre demande est déjà enregistrée : le Bureau exécutif vous contactera." };
     const [row] = await db
       .insert(membershipRequests)
       .values({
@@ -64,6 +77,18 @@ export async function submitContactAction(_prev: ActionState, form: FormData): P
   return runAction(contactSchema, form, async (d) => {
     await guard(form, "contact");
     if (!d.email && !d.phone) return { ok: false, message: "Indiquez un e-mail ou un téléphone pour qu'on puisse vous répondre.", errors: { email: ["E-mail ou téléphone requis."] } };
+    const spam = spamReason({ name: d.name, subject: d.subject, message: d.message });
+    if (spam) {
+      await audit(null, "public.spam_blocked", "contact_message", null, { reason: spam });
+      throw new UserError("Votre message n'a pas pu être envoyé. Retirez les liens ou le texte promotionnel puis réessayez.");
+    }
+    const since = new Date(Date.now() - 24 * 3600 * 1000);
+    const sameSender = [d.email ? eq(contactMessages.email, d.email) : undefined, d.phone ? eq(contactMessages.phone, d.phone) : undefined].filter(Boolean);
+    const [dup] = await db
+      .select({ id: contactMessages.id })
+      .from(contactMessages)
+      .where(and(or(...sameSender), eq(contactMessages.subject, d.subject), gt(contactMessages.createdAt, since)));
+    if (dup) return { ok: true, message: "Ce message a déjà été reçu ; le Secrétariat vous répondra." };
     await db.insert(contactMessages).values(d);
     await notifyRoles(["SECRETAIRE_GENERAL", "SECRETAIRE_ADJOINT"], "Nouveau message de contact", d.subject, "/espace/communication?onglet=messages");
     return { ok: true, message: "Message envoyé. Merci, le Secrétariat vous répondra." };

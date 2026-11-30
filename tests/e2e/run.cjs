@@ -21,8 +21,10 @@ async function step(name, fn) {
   }
 }
 
-async function newPage(browser, opts = {}) {
+async function newPage(browser, opts = {}, consent = "refuse") {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, ...opts });
+  // Choix de cookies déjà fait, sauf pour les scénarios qui testent le bandeau.
+  if (consent) await ctx.addCookies([{ name: "apecov_consent", value: consent, url: BASE }]);
   const page = await ctx.newPage();
   page.errors = [];
   page.on("console", (m) => m.type() === "error" && page.errors.push(m.text()));
@@ -72,6 +74,95 @@ async function noIncident(page) {
     await ctx.close();
   });
 
+  await step("Cookies : le bandeau s'affiche, le refus est mémorisé et rien n'est mesuré", async () => {
+    const { ctx, page } = await newPage(browser, {}, null);
+    await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+    const banner = page.getByRole("region", { name: "Consentement aux cookies" });
+    await banner.waitFor();
+    let beacons = 0;
+    page.on("request", (r) => r.url().includes("/api/audience") && beacons++);
+    await banner.getByRole("button", { name: "Refuser" }).click();
+    await banner.waitFor({ state: "detached" });
+    await page.goto(`${BASE}/statuts`, { waitUntil: "networkidle" });
+    assert.equal(await page.getByRole("region", { name: "Consentement aux cookies" }).count(), 0);
+    assert.equal(beacons, 0, "aucune mesure après refus");
+    await ctx.close();
+  });
+
+  await step("Cookies : après acceptation, les pages vues sont mesurées sans cookie traceur", async () => {
+    // Navigateur ordinaire : les robots et navigateurs « headless » ne sont jamais comptés.
+    const ua = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36";
+    const { ctx, page } = await newPage(browser, { userAgent: ua }, null);
+    await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+    await page.getByRole("region", { name: "Consentement aux cookies" }).getByRole("button", { name: "Accepter" }).click();
+    await page.getByRole("region", { name: "Consentement aux cookies" }).waitFor({ state: "detached" });
+    const sent = page.waitForRequest((r) => r.url().includes("/api/audience"));
+    await page.goto(`${BASE}/actualites`, { waitUntil: "networkidle" });
+    await sent;
+    const names = (await ctx.cookies()).map((c) => c.name).sort();
+    assert.deepEqual(names, ["apecov_consent"], `cookies présents : ${names}`);
+    await ctx.close();
+  });
+
+  await step("Pages légales, 404 personnalisée et référencement", async () => {
+    const { ctx, page } = await newPage(browser);
+    for (const p of ["/confidentialite", "/conditions-generales"]) {
+      const r = await page.goto(`${BASE}${p}`);
+      assert.equal(r.status(), 200, p);
+    }
+    await page.getByText("Droit applicable").waitFor();
+    const r404 = await page.goto(`${BASE}/cette-page-nexiste-pas`);
+    assert.equal(r404.status(), 404);
+    await page.getByText("Cette page n'existe pas").waitFor();
+    await page.goto(`${BASE}/`);
+    for (const sel of ['meta[property="og:image"]', 'meta[name="twitter:card"]', 'link[rel="canonical"]', 'meta[name="description"]', 'script[type="application/ld+json"]', 'link[rel="icon"]']) {
+      assert.ok((await page.locator(sel).count()) > 0, `absent : ${sel}`);
+    }
+    const sm = await page.request.get(`${BASE}/sitemap.xml`);
+    assert.ok((await sm.text()).includes("/conditions-generales"));
+    const robots = await (await page.request.get(`${BASE}/robots.txt`)).text();
+    assert.ok(robots.includes("Disallow: /espace") && robots.includes("Sitemap:"));
+    const og = await page.request.get(`${BASE}/opengraph-image.png`);
+    assert.equal(og.status(), 200);
+    await ctx.close();
+  });
+
+  await step("HTTPS forcé : une requête HTTP est redirigée en 308 vers HTTPS", async () => {
+    const { ctx, page } = await newPage(browser);
+    const r = await page.request.get(`${BASE}/statuts`, { headers: { "x-forwarded-proto": "http", "x-forwarded-host": "apecov-ux.cm" }, maxRedirects: 0 });
+    assert.equal(r.status(), 308);
+    assert.equal(r.headers()["location"], "https://apecov-ux.cm/statuts");
+    await ctx.close();
+  });
+
+  await step("Formulaires : validation immédiate dans le navigateur, en français", async () => {
+    const { ctx, page } = await newPage(browser);
+    await page.goto(`${BASE}/contact`, { waitUntil: "networkidle" });
+    let posted = 0;
+    page.on("request", (r) => r.method() === "POST" && posted++);
+    await page.getByRole("button", { name: /Envoyer/ }).click();
+    await page.getByText("Certains champs sont à corriger").waitFor();
+    assert.ok((await page.getByText("Champ obligatoire.").count()) >= 3);
+    await L(page, "E-mail").fill("pas-un-email");
+    await page.getByRole("button", { name: /Envoyer/ }).click();
+    await page.getByText("Adresse e-mail invalide").waitFor();
+    assert.equal(posted, 0, "aucun envoi tant que le formulaire est invalide");
+    await ctx.close();
+  });
+
+  await step("Anti-spam : un message truffé de liens est refusé", async () => {
+    const { ctx, page } = await newPage(browser);
+    await page.goto(`${BASE}/contact`, { waitUntil: "networkidle" });
+    await L(page, "Nom complet").fill("Promo Express");
+    await L(page, "E-mail").fill("promo@example.com");
+    await L(page, "Objet").fill("Offre spéciale");
+    await L(page, "Message").fill("Visitez https://a.example https://b.example https://c.example pour gagner.");
+    await page.waitForTimeout(3200);
+    await page.getByRole("button", { name: /Envoyer/ }).click();
+    await page.getByText("n'a pas pu être envoyé").waitFor();
+    await ctx.close();
+  });
+
   await step("Accès protégé : /espace redirige vers la connexion", async () => {
     const { ctx, page } = await newPage(browser);
     await page.goto(`${BASE}/espace/membres`);
@@ -113,7 +204,11 @@ async function noIncident(page) {
     await L(page, "Nouveau mot de passe").fill("faible");
     await L(page, "Confirmation").fill("faible");
     await page.getByRole("button", { name: "Changer le mot de passe" }).click();
-    await page.getByText("Mot de passe trop faible.").waitFor();
+    await page.getByText("10 caractères minimum.").first().waitFor(); // arrêté dans le navigateur
+    await L(page, "Nouveau mot de passe").fill("aaaaaaaaaaaa");
+    await L(page, "Confirmation").fill("aaaaaaaaaaaa");
+    await page.getByRole("button", { name: "Changer le mot de passe" }).click();
+    await page.getByText("Mot de passe trop faible.").waitFor(); // refusé par le serveur
     await L(page, "Nouveau mot de passe").fill("Vogt-Ora-Labora-2026!");
     await L(page, "Confirmation").fill("Vogt-Ora-Labora-2026!");
     await Promise.all([page.waitForURL("**/espace/securite?mdp=1"), page.getByRole("button", { name: "Changer le mot de passe" }).click()]);
@@ -128,7 +223,7 @@ async function noIncident(page) {
       "/espace/discipline", "/espace/documents", "/espace/patrimoine", "/espace/rapports", "/espace/rapports?onglet=en-regle",
       "/espace/rapports?onglet=financier", "/espace/rapports?onglet=assistances", "/espace/communication", "/espace/communication?onglet=demandes",
       "/espace/communication?onglet=messages", "/espace/textes", "/espace/textes?onglet=REGLEMENT", "/espace/administration/utilisateurs",
-      "/espace/administration/parametres", "/espace/administration/audit", "/espace/notifications", "/espace/securite",
+      "/espace/administration/parametres", "/espace/administration/audit", "/espace/notifications", "/espace/securite", "/espace/audience",
     ];
     for (const p of pages) {
       const res = await page.goto(`${BASE}${p}`);
@@ -151,6 +246,13 @@ async function noIncident(page) {
     assert.equal(res.status(), 200);
     const body = await res.text();
     assert.ok(body.includes("Matricule;Nom"), body.slice(0, 80));
+  });
+
+  await step("Audience : les pages vues acceptées apparaissent dans le tableau de bord", async () => {
+    const { page } = admin;
+    await page.goto(`${BASE}/espace/audience?jours=7`);
+    await page.getByText("Pages vues").first().waitFor();
+    await page.getByText("/actualites").first().waitFor();
   });
 
   await step("Administrateur : la demande d'adhésion acceptée crée une fiche membre", async () => {

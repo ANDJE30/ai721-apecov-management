@@ -4,7 +4,7 @@ const { P, H, bullets, numbered, table, callout, figure, cover, toc, buildDocume
 
 const ROOT = path.resolve(__dirname, "../..");
 const CAP = (f) => path.join(ROOT, "docs/captures", f);
-const VERSION = "v1.1";
+const VERSION = "v1.2";
 let n = 0;
 const steps = (items) => numbered(items, `num${n++}`);
 const shot = (f, caption, opts) => figure(CAP(f), caption, opts);
@@ -90,25 +90,55 @@ const children = [
     ],
     [28, 72],
   ),
+  P("Le menu « Audience », qui donne les statistiques de fréquentation de la vitrine, s'affiche pour toutes les fonctions du Bureau et des organes de contrôle."),
 
   /* ------------------------------------------------------------------ */
   H(1, "2. La vitrine publique"),
-  P("La vitrine est ouverte à tous, sans connexion. Elle présente l'association, ses organes et le Bureau en exercice, l'agenda et les actualités."),
+  P("La vitrine est ouverte à tous, sans connexion. Elle présente l'association, ses organes et le Bureau en exercice, l'agenda et les actualités. Sur l'accueil, un seul bouton orange appelle à l'action : « Demander mon adhésion ». Le lien voisin, « ou lire d'abord les statuts », mène aux textes."),
   ...shot("01-accueil.jpg", "Page d'accueil"),
-  H(2, "2.1 Statuts et règlement intérieur"),
+  H(2, "2.1 Cookies et mesure d'audience"),
+  P("À la première visite, un bandeau apparaît en bas de l'écran. Il ne porte que sur la mesure d'audience. Les cookies nécessaires au site (session de l'espace membre, thème clair ou sombre) sont déposés dans tous les cas ; la mesure, elle, compte les pages consultées pour que le Bureau sache ce que lisent les visiteurs, et ne démarre qu'avec votre accord."),
+  ...steps([
+    "Lisez le bandeau ; le lien « En savoir plus » ouvre la politique de confidentialité à la rubrique des cookies.",
+    "Cliquez sur « Accepter » pour autoriser la mesure, ou sur « Refuser » : les deux boutons ont le même effet sur la navigation, seul le comptage change.",
+    "Le choix est gardé 6 mois. Pour le modifier, cliquez sur « Gérer les cookies » en bas de n'importe quelle page de la vitrine : le bandeau revient.",
+  ]),
+  ...shot("08-bandeau-cookies.jpg", "Bandeau de consentement à la première visite"),
+  callout("Ce que la mesure enregistre", "La page vue, le jour, le type d'appareil et le site d'origine. Ni adresse IP, ni nom, ni cookie publicitaire. Les pages de l'espace membre et de connexion ne sont jamais comptées, et les mesures sont effacées après 13 mois.", "blue"),
+  H(2, "2.2 Confidentialité et conditions d'utilisation"),
+  P("Deux liens du pied de page ouvrent les textes qui encadrent le site. La politique de confidentialité indique quelles données l'APECOV conserve, pour quoi faire, qui les héberge (Render pour l'application, Neon pour la base), combien de temps, et comment demander l'accès, la rectification ou la suppression de ses informations. Les conditions générales d'utilisation fixent les règles d'usage du site et des comptes, ainsi que le droit applicable, celui du Cameroun."),
+  ...shot("09b-confidentialite-cookies.jpg", "Politique de confidentialité, rubrique des cookies"),
+  H(2, "2.3 Statuts et règlement intérieur"),
   P("Les menus « Statuts » et « Règlement intérieur » affichent les textes article par article. Le sommaire à gauche mène directement à un article ; le bouton « Brochure PDF » télécharge la brochure d'origine. Un encadré jaune signale les passages qui restent à saisir depuis la brochure imprimée."),
   ...shot("02-statuts.jpg", "Consultation des statuts"),
-  H(2, "2.2 Demander son adhésion"),
+  H(2, "2.4 Demander son adhésion"),
   ...steps([
-    "Menu « Adhérer ».",
+    "Bouton « Demander mon adhésion » de l'accueil, ou menu « Adhérer ».",
     "Choisissez « Première adhésion » ou « Réadmission » (article 7 des statuts : la réadmission se fait par demande écrite au Bureau).",
     "Renseignez nom, prénoms, téléphone, fonction au collège et catégorie souhaitée, cochez l'accord sur l'usage des données, puis « Envoyer ma demande ».",
     "Le Secrétariat est prévenu immédiatement et vous rappelle.",
   ]),
   ...shot("04-adhesion.jpg", "Formulaire d'adhésion"),
-  H(2, "2.3 Vérifier une carte de membre"),
+  H(2, "2.5 Remplir un formulaire sans erreur"),
+  P("Les formulaires d'adhésion et de contact contrôlent la saisie avant l'envoi. Un champ oublié ou mal rempli se colore en rouge, un message en français s'affiche dessous (« Champ obligatoire. », « Adresse e-mail invalide (exemple : nom@exemple.cm). ») et le curseur se place sur le premier champ à corriger. Le téléphone s'écrit avec 8 à 20 chiffres, par exemple 6 77 00 00 00."),
+  ...shot("19-validation-formulaire.jpg", "Messages de validation du formulaire de contact"),
+  P("Pour écarter les envois automatiques, quelques messages peuvent apparaître après l'envoi :"),
+  table(
+    ["Message affiché", "Cause et solution"],
+    [
+      ["« Envoi trop rapide : relisez votre message puis renvoyez-le. »", "Le formulaire est parti moins de 3 secondes après l'ouverture de la page. Relire, puis renvoyer."],
+      ["« Trop d'envois depuis votre connexion. Réessayez dans une heure. »", "Plus de 5 envois en une heure depuis la même connexion."],
+      ["« … n'a pas pu être envoyé(e). Retirez les liens ou le texte promotionnel puis réessayez. »", "Le texte contient plus de deux adresses web, du code HTML ou des formules publicitaires."],
+      ["« Votre demande est déjà enregistrée… » ou « Ce message a déjà été reçu… »", "La même demande est arrivée dans les 24 dernières heures : inutile de la renvoyer."],
+    ],
+    [46, 54],
+  ),
+  H(2, "2.6 Vérifier une carte de membre"),
   P("Le QR code imprimé sur chaque carte ouvre une page officielle qui affiche le nom, le matricule, la catégorie et la situation du titulaire (en règle ou non). Une carte révoquée ou falsifiée affiche « Carte non reconnue ». Aucun téléphone ni adresse n'apparaît sur cette page."),
   ...phone("56-verification-carte.jpg", "Résultat de la vérification d'une carte"),
+  H(2, "2.7 Page introuvable"),
+  P("Une adresse mal recopiée ou une actualité retirée affiche « Cette page n'existe pas ». Six raccourcis mènent à l'accueil, aux statuts, au règlement intérieur, aux actualités, à la présentation de l'association et au contact ; un lien en dessous ouvre la connexion à l'espace membre."),
+  ...shot("18-page-404.jpg", "Page introuvable (erreur 404)"),
 
   /* ------------------------------------------------------------------ */
   H(1, "3. Espace du membre"),
@@ -256,6 +286,10 @@ const children = [
   H(2, "6.7 Rapports"),
   P("Menu « Rapports » : bilan mensuel des cotisations (qui a cotisé, qui n'a pas cotisé), liste d'émargement des membres en règle pour l'Assemblée générale, état financier trimestriel, assistances de l'exercice. Le bouton « Imprimer / PDF » produit un document à en-tête de l'APECOV avec les cases de signature."),
   ...shot("46-rapports.jpg", "État financier trimestriel"),
+  H(2, "6.8 Audience de la vitrine"),
+  P("Menu « Audience ». Les boutons 7 jours, 30 jours et 90 jours choisissent la période. Quatre compteurs ouvrent la page : pages vues, visiteurs (un visiteur revenu deux jours différents compte deux fois), pages par visiteur et part des visites faites sur téléphone. Suivent le graphique jour par jour, les pages les plus consultées, la répartition entre téléphone, tablette et ordinateur, et les sites d'où viennent les visiteurs, par exemple www.google.cm."),
+  P("Seuls les visiteurs qui ont accepté la mesure sont comptés : les chiffres sous-estiment la fréquentation réelle. Ils suffisent pour comparer deux périodes, voir si une actualité a été lue ou repérer la page des statuts la plus consultée avant une assemblée générale."),
+  ...shot("57-audience.jpg", "Tableau de bord Audience"),
 
   /* ------------------------------------------------------------------ */
   H(1, "7. Organes de contrôle"),
@@ -299,7 +333,11 @@ const children = [
     "Contrôle de santé : https://apecov-ux.cm/api/sante répond {\"statut\":\"ok\"} ; avec ?base=1, il vérifie aussi la base de données.",
     "Offre gratuite : le service s'endort après 15 minutes sans visite et la première page suivante met environ une minute à s'afficher. Passer le service en offre Starter (payante) supprime cette attente.",
     "Sauvegardes : Neon conserve un historique qui permet de restaurer la base à un instant passé ; un export régulier du journal de caisse et de la liste des membres en CSV complète cette protection.",
-    "Mises à jour : chaque envoi de code sur la branche suivie par Render redéploie l'application ; le build applique les migrations de base avant de compiler.",
+    "Mises à jour : chaque envoi de code sur la branche suivie par Render redéploie l'application ; le build applique les migrations de base avant de compiler. Elles ne font qu'ajouter des tables ou des colonnes. Le script refuse toute instruction qui supprimerait des données (DROP, TRUNCATE, DELETE FROM).",
+    "Après chaque build, un script analyse les fichiers envoyés aux navigateurs ; s'il y trouve une clé secrète, le déploiement échoue et la version en ligne reste en place.",
+    "Domaine définitif : une fois apecov-ux.cm actif et son certificat émis, ajoutez dans l'onglet Environment APP_URL=https://apecov-ux.cm et CANONICAL_HOST=apecov-ux.cm. Les QR codes, les liens et le plan du site utilisent alors ce domaine ; www.apecov-ux.cm et l'adresse *.onrender.com y sont redirigés.",
+    "Référencement : déclarez le domaine dans Google Search Console (méthode DNS) et soumettez le plan du site https://apecov-ux.cm/sitemap.xml. Le fichier robots.txt écarte déjà l'espace de gestion des moteurs de recherche.",
+    "HTTPS : toute adresse en http:// est redirigée vers https:// et le navigateur retient pendant 2 ans de ne plus utiliser que HTTPS (en-tête HSTS).",
     "Variables sensibles (APP_SECRET, DATABASE_URL, mot de passe administrateur initial) : uniquement dans l'onglet Environment de Render, jamais dans un message ou un document.",
   ]),
 
@@ -316,6 +354,10 @@ const children = [
       ["La page affiche « Un incident est survenu »", "Cliquer sur « Réessayer » ; si cela persiste, transmettre le code affiché à l'administrateur."],
       ["La première page met près d'une minute à s'afficher", "Le service gratuit de Render s'était endormi faute de visite ; les pages suivantes sont rapides. L'offre Starter supprime cette attente."],
       ["Le domaine apecov-ux.cm ne répond pas", "Vérifier l'achat du domaine et les enregistrements DNS : A vers 216.24.57.1 pour apecov-ux.cm, CNAME vers apecov-ux.onrender.com pour www."],
+      ["Le bandeau des cookies réapparaît", "Le choix expire après 6 mois, ou le navigateur a effacé ses cookies. Choisir de nouveau."],
+      ["Changer d'avis sur la mesure d'audience", "Lien « Gérer les cookies » en bas de chaque page de la vitrine, puis nouveau choix."],
+      ["Le tableau Audience reste vide", "Aucun visiteur n'a encore accepté la mesure sur la période, ou seules des pages de l'espace membre ont été consultées : elles ne sont jamais comptées."],
+      ["Un lien partagé sur WhatsApp s'affiche sans image", "WhatsApp garde un aperçu en mémoire quelques jours ; l'image de l'APECOV apparaît pour les nouveaux partages."],
     ],
     [34, 66],
   ),
@@ -325,7 +367,7 @@ const children = [
     "Ne communiquez jamais votre mot de passe, même à un membre du Bureau : personne n'en a besoin pour vous aider.",
     "Déconnectez-vous sur un ordinateur partagé (menu de votre nom, « Se déconnecter »).",
     "Activez la double authentification si vous exercez une fonction au Bureau ou au contrôle.",
-    "Vérifiez l'adresse dans la barre du navigateur avant de saisir votre mot de passe : https://apecov-ux.cm.",
+    "Vérifiez l'adresse dans la barre du navigateur avant de saisir votre mot de passe : https://apecov-ux.cm, avec le cadenas. Une adresse en http:// est redirigée d'office vers https://.",
     "Signalez au Secrétariat toute notification ou opération que vous ne reconnaissez pas.",
   ]),
   ...shot("55-mode-sombre.jpg", "Tableau de bord en mode sombre"),
@@ -344,6 +386,16 @@ const children = [
       ["membre@demo.apecov-ux.cm", "Membre"],
     ],
     [55, 45],
+  ),
+  H(2, "Historique du manuel"),
+  table(
+    ["Version", "Modification"],
+    [
+      ["v1.0", "Première version"],
+      ["v1.1", "Hébergement sur Render : exploitation, contrôle de santé, mise en veille de l'offre gratuite, domaine"],
+      ["v1.2", "Cookies et mesure d'audience, pages légales, validation des formulaires et messages anti-spam, page introuvable, tableau Audience, variables APP_URL et CANONICAL_HOST, Google Search Console ; captures d'écran refaites"],
+    ],
+    [18, 82],
   ),
 ];
 

@@ -23,15 +23,68 @@ const PendingCtx = createContext(false);
  * Soumission sans réinitialisation automatique : React 19 vide le formulaire après une action
  * passée à `action=`, ce qui ferait perdre la saisie en cas d'erreur de validation.
  */
-export function useActionForm(action: ServerAction) {
+export function useActionForm(action: ServerAction, opts: { inline?: boolean } = {}) {
   const [state, dispatch, pending] = useActionState(action, null);
+  const [clientErrors, setClientErrors] = useState<Record<string, string[]>>({});
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
+    // Validation dans le navigateur avant tout envoi (le serveur revalide toujours).
+    const errors = validateForm(form);
+    if (Object.keys(errors).length) {
+      if (opts.inline) {
+        setClientErrors(errors);
+        const first = form.querySelector<HTMLElement>(`[name="${CSS.escape(Object.keys(errors)[0])}"]`);
+        first?.focus();
+      } else {
+        form.reportValidity();
+      }
+      return;
+    }
+    setClientErrors({});
     const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
-    const fd = new FormData(e.currentTarget, submitter);
+    const fd = new FormData(form, submitter);
     startTransition(() => dispatch(fd));
   };
-  return { state, onSubmit, pending };
+  const onInput = (e: React.FormEvent<HTMLFormElement>) => {
+    const name = (e.target as HTMLInputElement).name;
+    if (name && clientErrors[name]) {
+      setClientErrors((prev) => {
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      });
+    }
+  };
+  return { state, onSubmit, onInput, pending, clientErrors };
+}
+
+type Validatable = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+/** Message français pour un champ invalide selon l'API de validation du navigateur. */
+export function validityMessage(el: Validatable): string | null {
+  const v = el.validity;
+  if (v.valid) return null;
+  const type = (el as HTMLInputElement).type;
+  if (v.valueMissing) return type === "checkbox" ? "Cochez cette case pour continuer." : type === "file" ? "Fichier requis." : "Champ obligatoire.";
+  if (v.typeMismatch) return type === "email" ? "Adresse e-mail invalide (exemple : nom@exemple.cm)." : "Format invalide.";
+  if (v.patternMismatch) return el.title || "Format invalide.";
+  if (v.tooShort) return `${(el as HTMLInputElement).minLength} caractères minimum.`;
+  if (v.tooLong) return `${(el as HTMLInputElement).maxLength} caractères maximum.`;
+  if (v.rangeUnderflow) return `Valeur minimale : ${(el as HTMLInputElement).min}.`;
+  if (v.rangeOverflow) return `Valeur maximale : ${(el as HTMLInputElement).max}.`;
+  if (v.stepMismatch) return "Nombre entier attendu.";
+  return "Valeur invalide.";
+}
+
+function validateForm(form: HTMLFormElement): Record<string, string[]> {
+  const errors: Record<string, string[]> = {};
+  for (const el of Array.from(form.elements) as Validatable[]) {
+    if (!el.name || el.disabled || !("validity" in el)) continue;
+    const msg = validityMessage(el);
+    if (msg && !errors[el.name]) errors[el.name] = [msg];
+  }
+  return errors;
 }
 
 export function PendingProvider({ pending, children }: { pending: boolean; children: React.ReactNode }) {
@@ -57,7 +110,7 @@ export function ActionForm({
   id?: string;
   encType?: "multipart/form-data";
 }) {
-  const { state, onSubmit, pending } = useActionForm(action);
+  const { state, onSubmit, onInput, pending, clientErrors } = useActionForm(action, { inline: true });
   const ref = useRef<HTMLFormElement>(null);
   const handled = useRef<ActionState>(null);
   const modal = useModal();
@@ -74,10 +127,14 @@ export function ActionForm({
   }, [state, resetOnSuccess, onSuccess, modal]);
 
   return (
-    <ErrorsCtx.Provider value={state?.errors ?? {}}>
+    <ErrorsCtx.Provider value={{ ...(state?.errors ?? {}), ...clientErrors }}>
       <PendingCtx.Provider value={pending}>
-        <form ref={ref} onSubmit={onSubmit} className={className} noValidate id={id} encType={encType} aria-busy={pending}>
-          {showMessage && state?.message ? <FormMessage ok={state.ok} message={state.message} /> : null}
+        <form ref={ref} onSubmit={onSubmit} onInput={onInput} className={className} noValidate id={id} encType={encType} aria-busy={pending}>
+          {showMessage && Object.keys(clientErrors).length ? (
+            <FormMessage message="Certains champs sont à corriger : voir les messages sous les champs." />
+          ) : showMessage && state?.message ? (
+            <FormMessage ok={state.ok} message={state.message} />
+          ) : null}
           {children}
         </form>
       </PendingCtx.Provider>
@@ -91,7 +148,7 @@ export function FormMessage({ ok, message }: { ok?: boolean; message: string }) 
       role={ok ? "status" : "alert"}
       aria-live="polite"
       className={cn(
-        "mb-4 flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-sm",
+        "col-span-full mb-4 flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-sm",
         ok
           ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100"
           : "border-red-200 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-100",
@@ -266,27 +323,43 @@ export function CheckboxField({
   hint,
   defaultChecked,
   className,
+  required,
 }: {
   name: string;
   label: string;
   hint?: string;
   defaultChecked?: boolean;
   className?: string;
+  required?: boolean;
 }) {
   const id = useId();
+  const error = useFieldError(name);
   return (
-    <div className={cn("flex items-start gap-3", className)}>
-      <input
-        id={id}
-        name={name}
-        type="checkbox"
-        defaultChecked={defaultChecked}
-        className="mt-0.5 size-4 rounded border-border-strong accent-brand-700"
-      />
-      <label htmlFor={id} className="text-sm">
-        <span className="font-medium text-text">{label}</span>
-        {hint ? <span className="block text-xs text-muted">{hint}</span> : null}
-      </label>
+    <div className={className}>
+      <div className="flex items-start gap-3">
+        <input
+          id={id}
+          name={name}
+          type="checkbox"
+          required={required}
+          defaultChecked={defaultChecked}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-err` : undefined}
+          className="mt-0.5 size-4 rounded border-border-strong accent-brand-700"
+        />
+        <label htmlFor={id} className="text-sm">
+          <span className="font-medium text-text">
+            {label}
+            {required ? <span className="ml-0.5 text-red-600" aria-hidden>*</span> : null}
+          </span>
+          {hint ? <span className="block text-xs text-muted">{hint}</span> : null}
+        </label>
+      </div>
+      {error ? (
+        <p id={`${id}-err`} className="mt-1.5 pl-7 text-xs font-medium text-red-600 dark:text-red-400">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

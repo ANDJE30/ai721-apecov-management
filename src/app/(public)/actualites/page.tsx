@@ -4,7 +4,7 @@ import { Pin } from "lucide-react";
 import { getPublicPosts } from "@/lib/public-data";
 import { dateFr } from "@/lib/format";
 
-export const metadata: Metadata = { title: "Actualités", description: "Annonces et nouvelles de l'APECOV." };
+export const metadata: Metadata = { title: "Actualités", description: "Annonces du Bureau exécutif et nouvelles de l'APECOV, association du personnel du Collège Vogt de Yaoundé.", alternates: { canonical: "/actualites" } };
 
 export default async function NewsPage() {
   const posts = await getPublicPosts(50);

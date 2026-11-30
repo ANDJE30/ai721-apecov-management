@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -6,6 +7,10 @@ import { ButtonLink } from "@/components/ui/button";
 import { MobileNav } from "@/components/public/mobile-nav";
 import { NavLinks } from "@/components/public/nav-links";
 import { getSettings } from "@/lib/settings";
+import { CONSENT_COOKIE, parseConsent } from "@/lib/consent";
+import { CookieBanner } from "@/components/public/cookie-banner";
+import { AudienceTracker } from "@/components/public/audience-tracker";
+import { ManageCookiesButton } from "@/components/public/manage-cookies";
 
 const LINKS = [
   { href: "/", label: "Accueil" },
@@ -18,7 +23,8 @@ const LINKS = [
 ];
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
-  const s = await getSettings();
+  const [s, jar] = await Promise.all([getSettings(), cookies()]);
+  const consent = parseConsent(jar.get(CONSENT_COOKIE)?.value);
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-border bg-surface/90 backdrop-blur-md">
@@ -27,7 +33,7 @@ export default async function PublicLayout({ children }: { children: React.React
           <NavLinks links={LINKS} />
           <div className="flex items-center gap-1">
             <ThemeToggle />
-            <ButtonLink href="/connexion" size="sm" className="hidden sm:inline-flex">
+            <ButtonLink href="/connexion" size="sm" variant="outline" className="hidden sm:inline-flex">
               Espace membre
             </ButtonLink>
             <MobileNav links={LINKS} />
@@ -56,8 +62,16 @@ export default async function PublicLayout({ children }: { children: React.React
               ))}
               <li>
                 <Link href="/confidentialite" className="hover:text-white">
-                  Confidentialité des données
+                  Politique de confidentialité
                 </Link>
+              </li>
+              <li>
+                <Link href="/conditions-generales" className="hover:text-white">
+                  Conditions générales d&apos;utilisation
+                </Link>
+              </li>
+              <li>
+                <ManageCookiesButton className="text-left hover:text-white" />
               </li>
             </ul>
           </div>
@@ -89,6 +103,8 @@ export default async function PublicLayout({ children }: { children: React.React
           </p>
         </div>
       </footer>
+      {consent === null ? <CookieBanner /> : null}
+      {consent === "accepte" ? <AudienceTracker /> : null}
     </>
   );
 }

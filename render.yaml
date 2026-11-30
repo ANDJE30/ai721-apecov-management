@@ -35,8 +35,10 @@ services:
         value: xff-last # adresse IP réelle ajoutée par le proxy Render en fin de X-Forwarded-For
       - key: DB_POOL_MAX
         value: "5"
-      # APP_URL : à ajouter avec la valeur https://apecov-ux.cm une fois le domaine actif.
-      # Sans elle, l'application utilise l'adresse *.onrender.com fournie par Render.
+      # Une fois le domaine apecov-ux.cm actif (DNS + certificat), ajouter :
+      #   APP_URL=https://apecov-ux.cm      (QR codes des cartes, liens, plan du site)
+      #   CANONICAL_HOST=apecov-ux.cm       (www et *.onrender.com redirigés vers le domaine)
+      # Sans elles, l'application utilise l'adresse *.onrender.com fournie par Render.
     domains:
       - apecov-ux.cm
       - www.apecov-ux.cm

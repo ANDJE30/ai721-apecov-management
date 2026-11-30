@@ -56,7 +56,7 @@ export default async function CampaignsPage() {
               </div>
               <p className="mt-3 text-2xl font-extrabold tabular-nums">{fcfa(total)}</p>
               <p className="text-xs text-muted">{n} contributeur(s) · ouverte le {dateFr(c.openedAt)}</p>
-              {c.targetAmount ? <div className="mt-3"><ProgressBar value={total} max={c.targetAmount} /></div> : null}
+              {c.targetAmount ? <div className="mt-3"><ProgressBar value={total} max={c.targetAmount} label={`Objectif atteint : ${c.title}`} /></div> : null}
             </Link>
           ))}
         </div>

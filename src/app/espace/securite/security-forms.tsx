@@ -10,7 +10,7 @@ export function ChangePasswordForm() {
   return (
     <ActionForm action={changePasswordAction} className="max-w-md space-y-4" onSuccess={(s) => window.location.assign(String(s?.data?.next ?? "/espace"))}>
       <TextField name="current" type="password" label="Mot de passe actuel (ou provisoire)" required autoComplete="current-password" />
-      <TextField name="password" type="password" label="Nouveau mot de passe" required autoComplete="new-password" hint="10 caractères minimum, trois types parmi minuscules, majuscules, chiffres, symboles." />
+      <TextField name="password" type="password" label="Nouveau mot de passe" required minLength={10} maxLength={128} autoComplete="new-password" hint="10 caractères minimum, trois types parmi minuscules, majuscules, chiffres, symboles." />
       <TextField name="confirm" type="password" label="Confirmation" required autoComplete="new-password" />
       <SubmitButton>Changer le mot de passe</SubmitButton>
     </ActionForm>

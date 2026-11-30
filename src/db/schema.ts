@@ -160,6 +160,7 @@ export const assetConditionEnum = pgEnum("asset_condition", ["NEUF", "BON", "MOY
 export const requestStatusEnum = pgEnum("request_status", ["EN_ATTENTE", "ACCEPTEE", "REFUSEE"]);
 export const requestTypeEnum = pgEnum("request_type", ["ADHESION", "READMISSION"]);
 export const legalDocEnum = pgEnum("legal_doc", ["STATUTS", "REGLEMENT"]);
+export const deviceEnum = pgEnum("device_type", ["MOBILE", "TABLETTE", "ORDINATEUR"]);
 
 /* ------------------------------------------------------------------ */
 /* Membres et organisation                                             */
@@ -754,6 +755,25 @@ export const legalArticles = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index("legal_doc_idx").on(t.doc, t.sortOrder)],
+);
+
+/**
+ * Mesure d'audience sans cookie traceur : une ligne par page vue de la vitrine, uniquement si le
+ * visiteur a accepté la mesure. Aucune adresse IP n'est stockée ; visitor_hash est une empreinte
+ * SHA-256 (IP + navigateur + sel renouvelé chaque jour), impossible à relier d'un jour à l'autre.
+ */
+export const pageViews = pgTable(
+  "page_views",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    day: date("day").notNull(),
+    path: varchar("path", { length: 300 }).notNull(),
+    referrerHost: varchar("referrer_host", { length: 190 }),
+    device: deviceEnum("device").notNull(),
+    visitorHash: varchar("visitor_hash", { length: 64 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("page_views_day_idx").on(t.day), index("page_views_path_idx").on(t.path)],
 );
 
 /* ------------------------------------------------------------------ */

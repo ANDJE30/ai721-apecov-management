@@ -13,6 +13,7 @@ Nom de domaine prévu : `apecov-ux.cm`.
 | Base de données | PostgreSQL (Neon en production), Drizzle ORM, migrations SQL versionnées |
 | Authentification | Sessions en base, mots de passe Argon2id, double authentification TOTP |
 | Hébergement | Render (service web Node.js, région Francfort) + base Neon, décrits dans `render.yaml` |
+| Qualité | axe-core (accessibilité), Lighthouse, vérificateur de liens, scanner de secrets |
 
 ## Démarrer en local
 
@@ -36,7 +37,7 @@ Administrateur : `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`, changement de mot d
 npm run typecheck && npm run lint
 npm test                                        # règles métier (ancienneté, membre en règle, 48 h ouvrables, barèmes…)
 npm run build && npm start -- -p 3100 &
-BASE_URL=http://localhost:3100 npm run test:e2e  # 22 parcours Playwright sur une base de démonstration neuve
+BASE_URL=http://localhost:3100 npm run test:e2e  # 29 parcours Playwright sur une base de démonstration neuve
 ```
 
 Pour reproduire un démarrage Render en local :
@@ -61,13 +62,42 @@ Le fichier `render.yaml` (Blueprint) décrit le service web : Node.js 22, régio
    - enregistrement `A` pour `apecov-ux.cm` vers `216.24.57.1` ;
    - enregistrement `CNAME` pour `www` vers `apecov-ux.onrender.com` ;
    - supprimer tout enregistrement `AAAA`.
-   Render émet le certificat HTTPS. Ajouter ensuite la variable `APP_URL=https://apecov-ux.cm` (onglet Environment) pour que les QR codes des cartes et les liens de réinitialisation utilisent le domaine définitif.
+   Render émet le certificat HTTPS. Ajouter ensuite les variables `APP_URL=https://apecov-ux.cm` et `CANONICAL_HOST=apecov-ux.cm` (onglet Environment) : les QR codes, les liens et le plan du site utilisent alors le domaine définitif, et `www` comme l'adresse `*.onrender.com` y sont redirigés.
 
 Le nom de domaine `.cm` est payant : il s'achète auprès d'un bureau d'enregistrement agréé par l'ANTIC.
 
 **Offre gratuite de Render.** Le service s'endort après 15 minutes sans visite ; la visite suivante attend environ une minute. Deux solutions : passer le service en offre Starter (payante, toujours éveillée), ou faire interroger `/api/sante` toutes les 10 minutes par un service de surveillance, ce qui consomme la quasi-totalité des 750 heures d'instance gratuites mensuelles de l'espace de travail Render.
 
 **Adresse IP des visiteurs.** Le proxy Render ajoute l'adresse du client en fin de `X-Forwarded-For` sans effacer la valeur envoyée par le client ; `CLIENT_IP_STRATEGY=xff-last` (déjà dans `render.yaml`) fait lire la bonne entrée pour la limitation de débit et le journal d'audit.
+
+## Qualité, conformité et référencement
+
+| Exigence | Mise en œuvre | Vérification |
+| --- | --- | --- |
+| Politique de confidentialité | `/confidentialite` : données, finalités, durées, cookies, droits | test de bout en bout |
+| Conditions générales | `/conditions-generales` (éditeur, hébergeur, comptes, droit camerounais) | test de bout en bout |
+| Secrets hors du navigateur | `server-only`, aucune variable `NEXT_PUBLIC_` sensible | `npm run check:secrets` après chaque build |
+| HTTPS forcé | redirection 308 (proxy), HSTS 2 ans, domaine canonique `CANONICAL_HOST` | test de bout en bout |
+| Consentement aux cookies | bandeau Refuser / Accepter, sans JavaScript, valable 6 mois, « Gérer les cookies » en pied de page | test de bout en bout |
+| Titres et descriptions | `metadata` par page, URL canoniques | Lighthouse SEO 100 |
+| Aperçu réseaux sociaux | `opengraph-image.png` et `twitter-image.png` 1200 × 630 | test de bout en bout |
+| Favicon | `favicon.ico`, `icon.png`, `apple-icon.png`, manifeste PWA | vérificateur de liens |
+| Sitemap et robots.txt | plan du site dynamique (actualités comprises), espace exclu | test de bout en bout |
+| Texte alternatif | images décoratives `alt=""`, images informatives décrites | axe-core |
+| Images compressées | logos réduits de 70 à 87 %, AVIF/WebP servis par `next/image` | Lighthouse |
+| Vitesse | polices préchargées (`next/font`), pages rendues côté serveur | Lighthouse mobile 91 à 97 |
+| Contraste | orange de texte #c2410c (5,2:1), variantes claires en mode sombre | axe-core : 0 violation, 50 pages |
+| Mobile | mise en page adaptative, aucun débordement à 360 px | `npm run check:a11y` |
+| Page 404 | page personnalisée avec raccourcis | test de bout en bout |
+| Liens cassés | parcours complet vitrine et espace | `npm run check:links` (419 liens, 0 cassé) |
+| Validation des formulaires | messages français dans le navigateur + Zod côté serveur | test de bout en bout |
+| Anti-spam | champ piège, délai, limitation de débit, filtre de contenu, doublons | test de bout en bout |
+| Mesure d'audience | statistiques internes sans cookie ni IP, après consentement, purge à 13 mois | test de bout en bout |
+| Un seul appel à l'action | « Demander mon adhésion » sur l'accueil | revue |
+
+Commandes : `npm run check:a11y`, `npm run check:links`, `npm run check:secrets` (serveur lancé sur `BASE_URL`).
+
+**Conservation des données.** Les migrations sont additives ; `scripts/migrate.ts` refuse toute migration contenant `DROP`, `TRUNCATE` ou `DELETE FROM` sans `ALLOW_DESTRUCTIVE_MIGRATION=true`. L'initialisation ne remplace jamais une donnée existante.
 
 ## Sécurité
 
@@ -90,7 +120,7 @@ Le nom de domaine `.cm` est payant : il s'achète auprès d'un bureau d'enregist
 src/app/(public)     vitrine : accueil, statuts, règlement, actualités, adhésion, contact, vérification de carte
 src/app/(auth)       connexion, double authentification, réinitialisation
 src/app/espace       application de gestion (un dossier par module)
-src/db               schéma Drizzle (35 tables)
+src/db               schéma Drizzle (39 tables)
 src/lib              sécurité, règles métier, paramètres, formats
 src/content/legal.ts texte des statuts et du règlement intérieur
 drizzle/             migrations SQL

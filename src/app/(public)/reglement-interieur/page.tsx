@@ -4,8 +4,7 @@ import { getLegal } from "@/lib/public-data";
 
 export const metadata: Metadata = {
   title: "Règlement intérieur",
-  description: "Règlement intérieur de l'APECOV : attributions du Bureau exécutif, assistance aux membres, contributions et sanctions.",
-};
+  description: "Règlement intérieur de l'APECOV : attributions du Bureau exécutif, assistance aux membres, contributions et sanctions.", alternates: { canonical: "/reglement-interieur" } };
 
 export default async function ReglementPage() {
   const articles = await getLegal("REGLEMENT");

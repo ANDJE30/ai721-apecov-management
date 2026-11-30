@@ -2,8 +2,8 @@ flowchart LR
   U["Poste ou téléphone<br/>navigateur, PWA installable"]
   DNS["DNS du domaine<br/>apecov-ux.cm"]
   subgraph REN["Render, région Francfort"]
-    LB["Proxy et équilibreur Render<br/>HTTPS automatique, HSTS"]
-    WS["Service web Node.js 22<br/>next start · offre free ou starter"]
+    LB["Proxy et équilibreur Render<br/>certificat HTTPS automatique"]
+    WS["Service web Node.js 22<br/>next start · offre free ou starter<br/>HTTP → HTTPS (308), HSTS,<br/>www et *.onrender.com → apecov-ux.cm"]
   end
   subgraph NEON["Neon, offre gratuite"]
     PG[("PostgreSQL 16<br/>Europe, Francfort")]

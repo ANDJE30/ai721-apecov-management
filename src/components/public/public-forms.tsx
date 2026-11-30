@@ -32,9 +32,9 @@ export function MembershipForm() {
           { value: "READMISSION", label: "Réadmission (ancien membre)" },
         ]}
       />
-      <TextField name="firstName" label="Prénom(s)" required autoComplete="given-name" />
-      <TextField name="lastName" label="Nom" required autoComplete="family-name" />
-      <TextField name="phone" label="Téléphone" required inputMode="tel" placeholder="6 77 00 00 00" autoComplete="tel" />
+      <TextField name="firstName" label="Prénom(s)" required autoComplete="given-name" maxLength={100} />
+      <TextField name="lastName" label="Nom" required autoComplete="family-name" maxLength={100} />
+      <TextField name="phone" label="Téléphone" required inputMode="tel" placeholder="6 77 00 00 00" autoComplete="tel" pattern="\+?[0-9 ]{8,20}" title="Numéro de 8 à 20 chiffres, par exemple 6 77 00 00 00" />
       <TextField name="email" type="email" label="E-mail (facultatif)" autoComplete="email" />
       <TextField name="collegeFunction" label="Fonction au Collège Vogt" required placeholder="Ex. enseignant de mathématiques" className="sm:col-span-2" />
       <SelectField
@@ -46,8 +46,9 @@ export function MembershipForm() {
           { value: "SYMPATHISANT", label: "Sympathisant" },
         ]}
       />
-      <TextareaField name="message" label="Message (facultatif)" className="sm:col-span-2" rows={3} />
+      <TextareaField name="message" label="Message (facultatif)" className="sm:col-span-2" rows={3} maxLength={1500} />
       <CheckboxField
+        required
         name="consent"
         className="sm:col-span-2"
         label="J'accepte que l'APECOV utilise ces informations pour traiter ma demande."
@@ -66,11 +67,11 @@ export function ContactForm() {
   return (
     <ActionForm action={submitContactAction} resetOnSuccess className="relative grid gap-4 sm:grid-cols-2">
       <Trap />
-      <TextField name="name" label="Nom complet" required className="sm:col-span-2" autoComplete="name" />
+      <TextField name="name" label="Nom complet" required className="sm:col-span-2" autoComplete="name" maxLength={150} />
       <TextField name="email" type="email" label="E-mail" autoComplete="email" />
-      <TextField name="phone" label="Téléphone" inputMode="tel" autoComplete="tel" />
-      <TextField name="subject" label="Objet" required className="sm:col-span-2" />
-      <TextareaField name="message" label="Message" required rows={6} className="sm:col-span-2" />
+      <TextField name="phone" label="Téléphone" inputMode="tel" autoComplete="tel" pattern="\+?[0-9 ]{8,20}" title="Numéro de 8 à 20 chiffres, par exemple 6 77 00 00 00" />
+      <TextField name="subject" label="Objet" required className="sm:col-span-2" maxLength={190} />
+      <TextareaField name="message" label="Message" required rows={6} className="sm:col-span-2" minLength={10} maxLength={3000} />
       <div className="sm:col-span-2">
         <SubmitButton size="lg" pendingLabel="Envoi…">
           <Send className="size-4" /> Envoyer

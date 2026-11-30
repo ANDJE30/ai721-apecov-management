@@ -85,3 +85,27 @@ test("URL publique : domaine, puis adresse Render", () => {
   delete process.env.APP_URL;
   delete process.env.RENDER_EXTERNAL_URL;
 });
+
+import { deviceFromUa, isBot, normalizePath, referrerHost, visitorHash } from "../../src/lib/audience";
+import { spamReason } from "../../src/lib/spam";
+
+test("mesure d'audience : chemins, robots, appareils, provenance, empreinte quotidienne", () => {
+  assert.equal(normalizePath("/statuts?x=1#a"), "/statuts");
+  assert.equal(normalizePath("/espace/membres"), null, "l'espace membre n'est jamais mesuré");
+  assert.equal(normalizePath("//evil.example"), null);
+  assert.equal(isBot("Mozilla/5.0 (compatible; Googlebot/2.1)"), true);
+  assert.equal(deviceFromUa("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148"), "MOBILE");
+  assert.equal(deviceFromUa("Mozilla/5.0 (Linux; Android 14; SM-T220) AppleWebKit/537.36"), "TABLETTE");
+  assert.equal(referrerHost("https://www.google.cm/search?q=apecov", "apecov-ux.cm"), "google.cm");
+  assert.equal(referrerHost("https://apecov-ux.cm/statuts", "apecov-ux.cm"), null);
+  const a = visitorHash("102.244.1.20", "UA", "2026-12-01", "s");
+  assert.notEqual(a, visitorHash("102.244.1.20", "UA", "2026-12-02", "s"), "l'empreinte change chaque jour");
+  assert.equal(a.length, 64);
+});
+
+test("anti-spam des formulaires publics", () => {
+  assert.equal(spamReason({ name: "Jeanne", message: "Bonjour, je souhaite adhérer." }), null);
+  assert.equal(spamReason({ message: "https://a.x https://b.x https://c.x" }), "trop de liens");
+  assert.equal(spamReason({ message: '<a href="x">promo</a>' }), "balisage interdit");
+  assert.equal(spamReason({ name: "http://spam.example", message: "ok" }), "nom invalide");
+});
