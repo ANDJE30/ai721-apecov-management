@@ -1,0 +1,31 @@
+sequenceDiagram
+  autonumber
+  actor U as Utilisateur
+  participant B as Navigateur
+  participant PX as Proxy (CSP à nonce)
+  participant A as Action de connexion
+  participant DB as PostgreSQL
+  U->>B: E-mail et mot de passe
+  B->>PX: POST /connexion
+  PX->>A: Requête + en-têtes de sécurité
+  A->>DB: Limitation de débit (IP et e-mail)
+  A->>DB: Recherche du compte
+  alt compte inconnu
+    A->>A: Vérification Argon2id factice (temps constant)
+    A-->>B: Message générique d'échec
+  else mot de passe faux
+    A->>DB: Échecs + 1 (verrouillage 15 min à 5)
+    A-->>B: Même message générique
+  else mot de passe correct
+    alt double authentification active
+      A->>DB: Session « 2FA en attente » (10 min)
+      A-->>B: Redirection vers /connexion/verification
+      U->>B: Code TOTP ou code de secours
+      B->>A: Vérification du code
+      A->>DB: Session promue (24 h max, 3 h d'inactivité)
+    else sans 2FA
+      A->>DB: Session créée (jeton haché SHA-256)
+    end
+    A-->>B: Cookie __Host- HttpOnly, Secure, SameSite=Lax
+    A->>DB: Journal d'audit « auth.login »
+  end

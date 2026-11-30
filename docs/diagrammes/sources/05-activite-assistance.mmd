@@ -1,0 +1,19 @@
+flowchart TD
+  A([Dépôt du dossier]) --> B[Échéance = dépôt + 48 h ouvrables<br/>montant proposé selon le barème]
+  B --> C[Notification au Président et au Vice-président]
+  C --> D[Mise en étude]
+  D --> E{Membre en règle<br/>et pièces conformes ?}
+  E -- non --> R1[Refus motivé ou<br/>demande de régularisation] --> Z1([Fin])
+  E -- oui --> F{Mariage ou ordination<br/>déjà accordé ?}
+  F -- oui --> R2[Refus motivé] --> Z1
+  F -- non --> G[Accord du montant]
+  G --> H[Ordre de paiement<br/>Trésorier + Président ou VP]
+  H --> I[Décaissement contre reçu]
+  G --> J{Cérémonie hors<br/>de Yaoundé ?}
+  J -- oui --> K[Délégation officielle<br/>5 membres max., 2 à 3 pour un mariage]
+  K --> L[Compte rendu du chef de délégation<br/>reliquat reversé]
+  G --> M{Décès d'un membre<br/>de plus de 4 ans ?}
+  M -- oui --> N[Contribution spéciale<br/>par main levée]
+  I --> O([Dossier « versé », tracé au journal d'audit])
+  classDef dec fill:#FFF4ED,stroke:#E8692A
+  class E,F,J,M dec

@@ -1,0 +1,12 @@
+stateDiagram-v2
+  direction LR
+  [*] --> Déposé
+  Déposé --> EnÉtude: mise en étude
+  Déposé --> Approuvé: décision
+  Déposé --> Rejeté: refus motivé
+  EnÉtude --> Approuvé: accord (montant)
+  EnÉtude --> Rejeté: refus motivé
+  Approuvé --> Versé: ordre de paiement payé
+  Versé --> [*]
+  Rejeté --> [*]
+  note right of EnÉtude: compte à rebours de 48 h ouvrables

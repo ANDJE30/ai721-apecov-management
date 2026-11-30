@@ -1,0 +1,20 @@
+sequenceDiagram
+  autonumber
+  actor M as Membre
+  participant App as Application
+  participant DB as PostgreSQL
+  actor T as Trésorier
+  M->>M: Transfert Orange Money ou MTN MoMo
+  M->>App: Déclare mois, référence SMS, capture facultative
+  App->>DB: Paiements « en attente » (un par mois)
+  App-->>T: Notification « paiement à valider »
+  T->>T: Rapproche la référence avec le relevé opérateur
+  alt référence retrouvée
+    T->>App: Valider
+    App->>DB: Reçu REC-AAAAMM-XXXXXX, écriture de recette, audit
+    App-->>M: « Paiement validé », reçu disponible
+  else introuvable
+    T->>App: Rejeter (motif)
+    App-->>M: « Paiement non validé »
+  end
+  Note over T,App: Un membre du Bureau ne valide jamais sa propre déclaration.

@@ -1,0 +1,32 @@
+flowchart LR
+  P["Président /<br/>Vice-président"]:::actor
+  S["Secrétaire général /<br/>adjoint"]:::actor
+  T["Trésorier"]:::actor
+  subgraph PRES["Direction"]
+    direction TB
+    P1(["Décider d'une assistance<br/>sous 48 h ouvrables"])
+    P2(["Signer ou rejeter<br/>un ordre de paiement"])
+    P3(["Constituer une délégation"])
+  end
+  subgraph SEC["Secrétariat"]
+    direction TB
+    S1(["Gérer membres, ayants droit,<br/>mandats et EMI"])
+    S2(["Convoquer, émarger,<br/>rédiger les comptes rendus"])
+    S3(["Suivre les décisions"])
+    S4(["Organiser les élections"])
+    S5(["Infliger amendes et sanctions"])
+    S6(["Archiver les documents,<br/>publier actualités et textes"])
+    S7(["Traiter adhésions et messages"])
+  end
+  subgraph TRE["Trésorerie"]
+    direction TB
+    T1(["Encaisser les cotisations<br/>et émettre les reçus"])
+    T2(["Valider les déclarations<br/>Mobile Money"])
+    T3(["Émettre et payer<br/>les ordres de paiement"])
+    T4(["Gérer mains levées<br/>et primes de séparation"])
+    T5(["Préparer et suivre le budget"])
+  end
+  P --- P1 & P2 & P3
+  S --- S1 & S2 & S3 & S4 & S5 & S6 & S7
+  T --- T1 & T2 & T3 & T4 & T5
+  classDef actor fill:#1B2A6B,color:#fff,stroke:#1B2A6B,font-weight:bold

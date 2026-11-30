@@ -1,0 +1,26 @@
+flowchart LR
+  subgraph NAV["Navigateur : ordinateur, tablette, smartphone"]
+    UI[Pages React 19<br/>rendues côté serveur]
+    F[Formulaires<br/>et actions]
+  end
+  subgraph APP["Application Next.js 16 sur Vercel (région cdg1)"]
+    PX[Proxy<br/>CSP à nonce, redirections]
+    PUB[Vitrine<br/>app/public]
+    AUTH[Authentification<br/>app/auth]
+    ESP[Espace de gestion<br/>app/espace]
+    ACT[Actions serveur<br/>validation Zod]
+    DAL[Couche d'accès aux données<br/>utilisateur courant, permissions]
+    BUS[Règles métier<br/>ancienneté, en règle, 48 h, barèmes]
+    SEC[Sécurité<br/>Argon2id, TOTP, AES-GCM,<br/>limitation de débit, audit]
+    ORM[Drizzle ORM]
+  end
+  DB[(PostgreSQL Neon<br/>35 tables)]
+  UI --> PX
+  F --> ACT
+  PX --> PUB & AUTH & ESP
+  ESP --> DAL
+  ACT --> DAL & BUS
+  AUTH --> SEC
+  DAL --> SEC & ORM
+  BUS --> ORM
+  ORM --> DB

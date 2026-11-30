@@ -1,0 +1,13 @@
+stateDiagram-v2
+  direction LR
+  [*] --> Soumis: création (1re signature si signataire)
+  Soumis --> Soumis: une signature
+  Soumis --> Approuvé: Trésorier + Président ou VP
+  Soumis --> Rejeté: rejet motivé
+  Soumis --> Annulé: annulation
+  Approuvé --> Payé: décaissement (référence O.D.)
+  Approuvé --> Rejeté: rejet motivé
+  Payé --> [*]
+  Rejeté --> [*]
+  Annulé --> [*]
+  note right of Payé: écriture de dépense au journal de caisse

@@ -85,7 +85,10 @@ src/content/legal.ts texte des statuts et du règlement intérieur
 drizzle/             migrations SQL
 scripts/             migration, initialisation, remise à zéro locale
 tests/               tests unitaires et de bout en bout
-docs/                cahier des charges, manuel d'utilisation, captures
+docs/livrables/      cahier des charges et manuel d'utilisation (Word et PDF)
+docs/diagrammes/     diagrammes UML (PNG) et leurs sources Mermaid
+docs/captures/       captures d'écran utilisées dans le manuel
+docs/build/          générateurs des documents (node docs/build/cahier.cjs, manuel.cjs, to-pdf.py)
 ```
 
 ## Textes officiels

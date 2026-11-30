@@ -1,0 +1,52 @@
+classDiagram
+  direction LR
+  class Membre {
+    matricule
+    nom, prénoms, sexe
+    fonctionCollège
+    catégorie
+    statut
+    dateEntrée
+    jetonCarte
+    ancienneté() int
+    estEnRègle() bool
+  }
+  class AyantDroit { lien; nomComplet }
+  class EquipeEMI { nom; capitaine; viceCapitaine }
+  class Mandat { fonction; début; fin }
+  class CompteUtilisateur { email; rôle; hachageArgon2id; totpActivé }
+  class Session { empreinteJeton; expiration; dernièreActivité }
+  class Paiement { numéroReçu; nature; mode; période; montant; état }
+  class Campagne { type; montantSuggéré; objectif }
+  class Amende { motif; montant; état }
+  class Sanction { type; motif; début; fin }
+  class DossierAssistance { référence; événement; échéance48h; montantBarème; montantAccordé; état }
+  class Délégation { destination; budget; compteRendu }
+  class OrdrePaiement { numéro; bénéficiaire; montant; référenceOD; état }
+  class Signature { rôle; date }
+  class ÉcritureCaisse { date; sens; catégorie; montant }
+  class Réunion { type; date; ordreDuJour; compteRendu }
+  class Présence { statut }
+  class Décision { texte; échéance; état }
+  class Élection { poste; ouverture; clôture }
+  class Bulletin { choix anonyme }
+  class Émargement { aVoté }
+  Membre "1" *-- "0..*" AyantDroit
+  Membre "0..*" --> "0..1" EquipeEMI
+  Membre "1" -- "0..*" Mandat
+  Membre "1" -- "0..1" CompteUtilisateur
+  CompteUtilisateur "1" *-- "0..*" Session
+  Membre "1" -- "0..*" Paiement
+  Paiement "0..*" --> "0..1" Campagne
+  Paiement "0..1" --> "0..1" Amende
+  Paiement "1" -- "0..1" ÉcritureCaisse
+  Membre "1" -- "0..*" Sanction
+  Membre "1" -- "0..*" DossierAssistance
+  DossierAssistance "1" -- "0..*" Délégation
+  DossierAssistance "1" -- "0..1" OrdrePaiement
+  OrdrePaiement "1" *-- "0..2" Signature
+  OrdrePaiement "1" -- "0..1" ÉcritureCaisse
+  Réunion "1" *-- "0..*" Présence
+  Réunion "1" *-- "0..*" Décision
+  Élection "1" *-- "0..*" Bulletin
+  Élection "1" *-- "0..*" Émargement

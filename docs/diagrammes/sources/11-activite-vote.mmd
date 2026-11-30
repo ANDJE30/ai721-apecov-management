@@ -1,0 +1,16 @@
+flowchart TD
+  A([Création du scrutin : poste, dates, conditions]) --> B[Ajout des candidatures]
+  B --> C[Ouverture du vote<br/>notification à tous les membres]
+  C --> D[Le membre ouvre le bulletin]
+  D --> E{Période de vote<br/>en cours ?}
+  E -- non --> X1[Message « vote non ouvert ou terminé »]
+  E -- oui --> F{Déjà émargé ?}
+  F -- oui --> X2[« Vous avez voté »]
+  F -- non --> G{Réservé aux membres en règle<br/>et membre pas en règle ?}
+  G -- oui --> X3[Refus motivé, art. 9 des statuts]
+  G -- non --> H[Choix d'un candidat ou vote blanc]
+  H --> I[["Transaction unique :<br/>émargement + bulletin anonyme sans heure"]]
+  I --> J[Clôture par le Secrétariat]
+  J --> K([Dépouillement automatique et publication])
+  classDef dec fill:#FFF4ED,stroke:#E8692A
+  class E,F,G dec

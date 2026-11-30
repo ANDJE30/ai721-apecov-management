@@ -1,0 +1,20 @@
+flowchart LR
+  C["Commissaire aux comptes /<br/>Commission de contrôle"]:::actor
+  A["Administrateur<br/>technique"]:::actor
+  subgraph CTL["Contrôle (lecture seule)"]
+    direction TB
+    C1(["Consulter caisse, journal,<br/>ordres et budget"])
+    C2(["Éditer l'état financier<br/>trimestriel"])
+    C3(["Consulter le journal d'audit"])
+    C4(["Contrôler le patrimoine<br/>et les dossiers d'assistance"])
+  end
+  subgraph ADM["Administration"]
+    direction TB
+    A1(["Créer les comptes<br/>et attribuer les rôles"])
+    A2(["Générer un lien de<br/>réinitialisation (24 h)"])
+    A3(["Régler les paramètres :<br/>cotisation, barèmes, amendes"])
+    A4(["Fermer des sessions,<br/>réinitialiser une 2FA"])
+  end
+  C --- C1 & C2 & C3 & C4
+  A --- A1 & A2 & A3 & A4 & C3
+  classDef actor fill:#1B2A6B,color:#fff,stroke:#1B2A6B,font-weight:bold

@@ -1,0 +1,61 @@
+erDiagram
+  MEMBERS ||--o{ FAMILY_MEMBERS : declare
+  MEMBERS }o--o| EMI_TEAMS : appartient
+  MEMBERS ||--o{ MANDATES : exerce
+  MEMBERS ||--o| USERS : "accède via"
+  USERS ||--o{ SESSIONS : ouvre
+  USERS ||--o{ AUDIT_LOGS : trace
+  MEMBERS ||--o{ PAYMENTS : regle
+  CAMPAIGNS ||--o{ PAYMENTS : collecte
+  FINES ||--o| PAYMENTS : solde
+  PAYMENTS ||--o| TRANSACTIONS : genere
+  MEMBERS ||--o{ ASSISTANCE_REQUESTS : depose
+  ASSISTANCE_REQUESTS ||--o{ DELEGATIONS : mobilise
+  ASSISTANCE_REQUESTS ||--o| PAYMENT_ORDERS : finance
+  PAYMENT_ORDERS ||--o{ ORDER_SIGNATURES : porte
+  PAYMENT_ORDERS ||--o| TRANSACTIONS : genere
+  BUDGETS ||--|{ BUDGET_LINES : contient
+  MEETINGS ||--o{ ATTENDANCES : enregistre
+  MEETINGS ||--o{ DECISIONS : produit
+  ELECTIONS ||--o{ ELECTION_CANDIDATES : presente
+  ELECTIONS ||--o{ ELECTION_BALLOTS : recoit
+  ELECTIONS ||--o{ ELECTION_VOTERS : emarge
+  MEMBERS {
+    uuid id PK
+    string matricule UK
+    enum category
+    enum status
+    date join_date
+    string card_token UK
+  }
+  PAYMENTS {
+    uuid id PK
+    string receipt_number UK
+    enum type
+    enum method
+    string period
+    int amount
+    enum status
+  }
+  PAYMENT_ORDERS {
+    uuid id PK
+    string number UK
+    int amount
+    enum status
+    string od_reference
+  }
+  ASSISTANCE_REQUESTS {
+    uuid id PK
+    string reference UK
+    enum type
+    timestamp due_at
+    int amount_approved
+    enum status
+  }
+  USERS {
+    uuid id PK
+    string email UK
+    enum role
+    string password_hash
+    bool totp_enabled
+  }

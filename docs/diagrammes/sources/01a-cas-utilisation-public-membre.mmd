@@ -1,0 +1,24 @@
+flowchart LR
+  V["Visiteur"]:::actor
+  M["Membre<br/>(tout compte rattaché<br/>à une fiche membre)"]:::actor
+  subgraph VIT["Vitrine publique"]
+    direction TB
+    U1(["Consulter les statuts<br/>et le règlement intérieur"])
+    U2(["Lire les actualités et l'agenda"])
+    U3(["Demander l'adhésion<br/>ou la réadmission"])
+    U4(["Vérifier une carte de membre<br/>par QR code"])
+    U0(["Contacter le Secrétariat"])
+  end
+  subgraph MEM["Espace membre"]
+    direction TB
+    U5(["Consulter sa situation,<br/>ses paiements et reçus"])
+    U6(["Déclarer un paiement<br/>Orange Money / MTN MoMo"])
+    U7(["Déposer une demande<br/>d'assistance"])
+    U8(["Voter à bulletin secret"])
+    U9(["Présenter sa carte<br/>de membre numérique"])
+    U10(["Sécuriser son compte :<br/>mot de passe, 2FA, sessions"])
+    U11(["Lire convocations, comptes<br/>rendus et documents"])
+  end
+  V --- U1 & U2 & U3 & U4 & U0
+  M --- U5 & U6 & U7 & U8 & U9 & U10 & U11
+  classDef actor fill:#1B2A6B,color:#fff,stroke:#1B2A6B,font-weight:bold

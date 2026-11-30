@@ -1,0 +1,25 @@
+sequenceDiagram
+  autonumber
+  actor M as Membre sinistré
+  participant App as Application
+  participant DB as Base PostgreSQL
+  actor P as Président / VP
+  actor T as Trésorier
+  M->>App: Dépose le dossier (événement, pièces jointes)
+  App->>App: Contrôle des fichiers (type réel, 3 Mo)
+  App->>DB: ASS-AAAA-0000, échéance = dépôt + 48 h ouvrables, montant = barème(ancienneté)
+  App-->>P: Notification « dossier à traiter »
+  P->>App: Ouvre le dossier
+  App->>DB: Vérifie « en règle », pièces, mariage unique
+  App-->>P: Contrôle d'éligibilité et compte à rebours
+  P->>App: Accorde (montant) ou refuse (motif)
+  App->>DB: Décision horodatée (dans ou hors délai)
+  App-->>M: Notification de la décision
+  App-->>T: Notification « préparer l'ordre de paiement »
+  T->>App: Crée l'ordre de paiement
+  App->>DB: OP-AAAA-0000 en signature + signature Trésorier
+  P->>App: Signe l'ordre
+  App->>DB: Deux signatures : ordre approuvé
+  T->>App: Décaisse (référence O.D. du Principal)
+  App->>DB: Écriture de dépense, dossier « versé », audit
+  App-->>M: Notification « assistance versée »
