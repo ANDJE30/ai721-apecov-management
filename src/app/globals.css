@@ -1,0 +1,172 @@
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/plus-jakarta-sans/wght.css";
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Jetons de couleur : bleu marine, orange et turquoise du logo APECOV */
+:root {
+  --bg: #f6f7fb;
+  --surface: #ffffff;
+  --surface-2: #f1f3f9;
+  --border: #e3e7f0;
+  --border-strong: #cfd5e3;
+  --text: #121a33;
+  --muted: #5b6480;
+  --ring: #2bb3c0;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1020;
+  --surface: #121a30;
+  --surface-2: #19223c;
+  --border: #253052;
+  --border-strong: #34406a;
+  --text: #e8ecf8;
+  --muted: #9aa5c4;
+  --ring: #43c7d3;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-ring: var(--ring);
+
+  --color-brand-50: #eef2fb;
+  --color-brand-100: #dae2f6;
+  --color-brand-200: #b9c7ee;
+  --color-brand-300: #8ea3e1;
+  --color-brand-400: #5f78cf;
+  --color-brand-500: #3d56b8;
+  --color-brand-600: #2c4199;
+  --color-brand-700: #22337d;
+  --color-brand-800: #1b2a6b;
+  --color-brand-900: #121c4a;
+  --color-brand-950: #0b112e;
+
+  --color-accent-50: #fff4ed;
+  --color-accent-100: #ffe5d4;
+  --color-accent-200: #fec7a8;
+  --color-accent-300: #fda271;
+  --color-accent-400: #f97b3d;
+  --color-accent-500: #e8692a;
+  --color-accent-600: #d14f15;
+  --color-accent-700: #ad3c13;
+  --color-accent-800: #8a3216;
+  --color-accent-900: #702b15;
+
+  --color-teal-400: #43c7d3;
+  --color-teal-500: #2bb3c0;
+  --color-teal-600: #1f929e;
+
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+  --shadow-pop: 0 10px 30px -10px rgb(16 24 40 / 0.25);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--color-teal-500) 30%, transparent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)];
+  }
+  .input {
+    @apply block w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-text shadow-sm transition placeholder:text-muted/70 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/25 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-red-500;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-text;
+  }
+  .table-base {
+    @apply w-full text-left text-sm;
+  }
+  .table-base thead th {
+    @apply border-b border-border bg-surface-2 px-4 py-3 text-xs font-semibold tracking-wide text-muted uppercase;
+  }
+  .table-base tbody td {
+    @apply border-b border-border px-4 py-3 align-middle;
+  }
+  .table-base tbody tr:hover {
+    @apply bg-surface-2/60;
+  }
+  .prose-apecov {
+    @apply max-w-none text-[15px] leading-7 text-text;
+  }
+  .prose-apecov p {
+    @apply my-3;
+  }
+  .prose-apecov ul {
+    @apply my-3 list-disc pl-6;
+  }
+  .prose-apecov ol {
+    @apply my-3 list-decimal pl-6;
+  }
+  .prose-apecov h2 {
+    @apply mt-8 mb-3 text-xl font-bold;
+  }
+  .prose-apecov h3 {
+    @apply mt-6 mb-2 text-lg font-semibold;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .card {
+    box-shadow: none !important;
+    border-color: #ccc !important;
+  }
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+}
