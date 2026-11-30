@@ -12,7 +12,7 @@ Nom de domaine prévu : `apecov-ux.cm`.
 | Styles | Tailwind CSS 4, polices Inter et Plus Jakarta Sans auto-hébergées, mode sombre |
 | Base de données | PostgreSQL (Neon en production), Drizzle ORM, migrations SQL versionnées |
 | Authentification | Sessions en base, mots de passe Argon2id, double authentification TOTP |
-| Hébergement | Vercel (offre gratuite Hobby), région `cdg1` (Paris, la plus proche de Yaoundé) |
+| Hébergement | Render (service web Node.js, région Francfort) + base Neon, décrits dans `render.yaml` |
 
 ## Démarrer en local
 
@@ -39,24 +39,35 @@ npm run build && npm start -- -p 3100 &
 BASE_URL=http://localhost:3100 npm run test:e2e  # 22 parcours Playwright sur une base de démonstration neuve
 ```
 
+Pour reproduire un démarrage Render en local :
+
+```bash
+RENDER=true npm run render-build && PORT=10000 RENDER=true npm start
+```
+
 `scripts/reset-dev-db.sh` remet une base locale à zéro (refuse toute base distante).
 
-## Mise en ligne sur Vercel avec Neon (gratuit)
+## Mise en ligne sur Render
 
-1. Sur vercel.com, **Add New → Project**, importer le dépôt GitHub `andje30/ai721-apecov-management` (branche `claude/modest-fermat-t84ihr` ou `main` après fusion). Le fichier `vercel.json` règle la commande de build et la région.
-2. Dans le projet, onglet **Storage → Create Database → Neon (Serverless Postgres)**, région Europe (Francfort). Vercel ajoute `DATABASE_URL` aux variables d'environnement.
-3. **Settings → Environment Variables**, ajouter :
-   - `APP_SECRET` : 64 caractères aléatoires (`openssl rand -base64 48`) ;
-   - `APP_URL` : `https://apecov-ux.cm` ;
-   - `SEED_ADMIN_EMAIL` et `SEED_ADMIN_PASSWORD` (12 caractères minimum, à changer dès la première connexion) ;
-   - `SEED_DEMO` : `false` en production réelle, `true` pour une démonstration.
-4. **Deploy**. À chaque déploiement, `npm run vercel-build` applique les migrations, initialise les données manquantes (sans jamais écraser l'existant) puis construit l'application.
-5. Domaine : **Settings → Domains → Add** `apecov-ux.cm` et `www.apecov-ux.cm`. Chez le bureau d'enregistrement du `.cm`, créer :
-   - un enregistrement `A` pour `apecov-ux.cm` vers `76.76.21.21` ;
-   - un enregistrement `CNAME` pour `www` vers `cname.vercel-dns.com`.
-   Le certificat HTTPS est émis automatiquement par Vercel.
+Le fichier `render.yaml` (Blueprint) décrit le service web : Node.js 22, région Francfort, offre gratuite, build `npm run render-build` (migrations, données initiales, compilation), démarrage `npm start`, contrôle de santé `/api/sante`, domaines `apecov-ux.cm` et `www.apecov-ux.cm`.
 
-Le nom de domaine `.cm` est payant : il s'achète auprès d'un bureau d'enregistrement agréé par l'ANTIC. En attendant, l'application est accessible à l'adresse `https://<nom-du-projet>.vercel.app`.
+1. **Base de données.** Créer un projet sur neon.tech (gratuit, région AWS Europe Francfort) et copier l'URL de connexion. Render Postgres gratuit est déconseillé : la base est supprimée 30 jours après sa création. Le bloc `databases` commenté dans `render.yaml` permet de passer à Render Postgres payant.
+2. **Blueprint.** Sur dashboard.render.com : **New → Blueprint**, connecter GitHub, choisir `andje30/ai721-apecov-management` et la branche à suivre. Render lit `render.yaml` et demande les deux valeurs secrètes :
+   - `DATABASE_URL` : l'URL Neon ;
+   - `SEED_ADMIN_PASSWORD` : 12 caractères minimum, à changer dès la première connexion.
+   `APP_SECRET` est généré par Render. Pour une démonstration, passer `SEED_DEMO` à `true`.
+3. **Apply.** Le premier déploiement crée les tables, les textes officiels et le compte administrateur, puis publie l'application à l'adresse `https://apecov-ux.onrender.com` (Render ajoute un suffixe si le nom est pris).
+4. **Domaine.** Chez le bureau d'enregistrement du `.cm` :
+   - enregistrement `A` pour `apecov-ux.cm` vers `216.24.57.1` ;
+   - enregistrement `CNAME` pour `www` vers `apecov-ux.onrender.com` ;
+   - supprimer tout enregistrement `AAAA`.
+   Render émet le certificat HTTPS. Ajouter ensuite la variable `APP_URL=https://apecov-ux.cm` (onglet Environment) pour que les QR codes des cartes et les liens de réinitialisation utilisent le domaine définitif.
+
+Le nom de domaine `.cm` est payant : il s'achète auprès d'un bureau d'enregistrement agréé par l'ANTIC.
+
+**Offre gratuite de Render.** Le service s'endort après 15 minutes sans visite ; la visite suivante attend environ une minute. Deux solutions : passer le service en offre Starter (payante, toujours éveillée), ou faire interroger `/api/sante` toutes les 10 minutes par un service de surveillance, ce qui consomme la quasi-totalité des 750 heures d'instance gratuites mensuelles de l'espace de travail Render.
+
+**Adresse IP des visiteurs.** Le proxy Render ajoute l'adresse du client en fin de `X-Forwarded-For` sans effacer la valeur envoyée par le client ; `CLIENT_IP_STRATEGY=xff-last` (déjà dans `render.yaml`) fait lire la bonne entrée pour la limitation de débit et le journal d'audit.
 
 ## Sécurité
 

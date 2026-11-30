@@ -1,17 +1,17 @@
 flowchart LR
   U["Poste ou téléphone<br/>navigateur, PWA installable"]
   DNS["DNS du domaine<br/>apecov-ux.cm"]
-  subgraph VER["Vercel, offre gratuite"]
-    CDN["CDN mondial<br/>HTTPS automatique, HSTS"]
-    FN["Fonctions Node.js<br/>Fluid Compute, Paris cdg1"]
+  subgraph REN["Render, région Francfort"]
+    LB["Proxy et équilibreur Render<br/>HTTPS automatique, HSTS"]
+    WS["Service web Node.js 22<br/>next start · offre free ou starter"]
   end
   subgraph NEON["Neon, offre gratuite"]
     PG[("PostgreSQL 16<br/>Europe, Francfort")]
   end
-  GH["GitHub<br/>andje30/ai721-apecov-management"]
+  GH["GitHub<br/>andje30/ai721-apecov-management<br/>render.yaml"]
   U -- "apecov-ux.cm" --> DNS
-  DNS -- "A 76.76.21.21 · CNAME www" --> CDN
-  U -- "HTTPS TLS 1.3" --> CDN
-  CDN --> FN
-  FN -- "TLS, sslmode=require" --> PG
-  GH -- "déploiement continu : migrations puis build" --> FN
+  DNS -- "A 216.24.57.1 · CNAME www → apecov-ux.onrender.com" --> LB
+  U -- "HTTPS" --> LB
+  LB -- "X-Forwarded-For, X-Forwarded-Proto" --> WS
+  WS -- "TLS, sslmode=require" --> PG
+  GH -- "déploiement à chaque commit : migrations, données initiales, build" --> WS

@@ -18,6 +18,8 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Derrière le proxy de Render, l'application reçoit du HTTP : le protocole d'origine est dans X-Forwarded-Proto.
+  const isHttps = request.headers.get("x-forwarded-proto") === "https" || request.nextUrl.protocol === "https:";
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
   const csp = [
@@ -34,7 +36,7 @@ export function proxy(request: NextRequest) {
     "frame-ancestors 'none'",
     "manifest-src 'self'",
     "worker-src 'self'",
-    ...(request.nextUrl.protocol === "https:" ? ["upgrade-insecure-requests"] : []),
+    ...(isHttps ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 
   const requestHeaders = new Headers(request.headers);

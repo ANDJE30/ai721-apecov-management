@@ -18,6 +18,7 @@ import { Tabs } from "@/components/ui/filters";
 import { MemberCard, fiscalYearLabel } from "@/components/member-card";
 import { PrintButton } from "@/components/print-button";
 import { DeclareForm } from "./declare-form";
+import { appUrl } from "@/lib/app-url";
 
 export const metadata = { title: "Mon espace membre" };
 
@@ -79,7 +80,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <div className="no-print flex justify-end">
             <PrintButton label="Imprimer ma carte" />
           </div>
-          <MemberCard member={m} appUrl={process.env.APP_URL ?? "https://apecov-ux.cm"} fiscalYear={fiscalYearLabel(s.dues.fiscalYearStartMonth)} inGoodStanding={standing.inGoodStanding} />
+          <MemberCard member={m} appUrl={appUrl()} fiscalYear={fiscalYearLabel(s.dues.fiscalYearStartMonth)} inGoodStanding={standing.inGoodStanding} />
         </div>
       ) : null}
 

@@ -5,7 +5,7 @@ const { P, H, bullets, table, callout, spacer, figure, cover, toc, buildDocument
 const ROOT = path.resolve(__dirname, "../..");
 const DIA = (f) => path.join(ROOT, "docs/diagrammes", f);
 const CAP = (f) => path.join(ROOT, "docs/captures", f);
-const VERSION = "v1.0";
+const VERSION = "v1.1";
 
 const children = [
   ...cover({
@@ -17,7 +17,7 @@ const children = [
       ["Maître d'ouvrage", "Bureau exécutif de l'APECOV, Collège François-Xavier Vogt, Yaoundé"],
       ["Objet", "Spécifications fonctionnelles, techniques, de sécurité et conception UML"],
       ["Textes de référence", "Statuts adoptés en Assemblée générale le 22 janvier 2020 et règlement intérieur"],
-      ["Version", `${VERSION} du 30 novembre 2026`],
+      ["Version", `${VERSION} du 30 novembre 2026 (hébergement sur Render)`],
       ["Adresse prévue", "https://apecov-ux.cm"],
       ["Diffusion", "Bureau exécutif, commissaires aux comptes, commission de contrôle"],
     ],
@@ -273,7 +273,9 @@ const children = [
   ...bullets([
     "Pages rendues côté serveur : le téléphone reçoit du HTML prêt à afficher, sans gros paquet JavaScript.",
     "Polices et icônes hébergées avec l'application, aucune dépendance à un service tiers au chargement.",
-    "Hébergement sur un réseau de diffusion mondial avec fonctions serveur à Paris, la région Vercel la plus proche de Yaoundé.",
+    "Service web Render dans la région de Francfort, la plus proche de Yaoundé parmi les régions Render ; base Neon dans la même région.",
+    "Offre gratuite de Render : le service s'endort après 15 minutes sans visite et met environ une minute à se réveiller. L'offre Starter, payante, le garde éveillé en permanence.",
+    "Contrôle de santé /api/sante interrogé par Render : un service qui ne répond plus est redémarré.",
     "Base PostgreSQL managée avec restauration à un instant donné (offre Neon).",
   ]),
   H(2, "5.3 Sécurité"),
@@ -291,6 +293,7 @@ const children = [
       ["Fraude interne", "Double signature des décaissements ; interdiction de valider sa propre déclaration ; journal d'audit horodaté avec IP"],
       ["Atteinte au secret du vote", "Registre des votants et urne dans deux tables sans lien ; bulletin daté au jour, sans heure"],
       ["Injection de formules dans Excel", "Cellules commençant par = + - @ neutralisées dans les exports"],
+      ["Usurpation d'adresse IP", "Adresse lue en dernière position de X-Forwarded-For, celle posée par le proxy Render"],
       ["Robots sur les formulaires publics", "Champ piège, délai minimal de saisie, limitation à 5 envois par heure et par adresse IP"],
       ["Exposition de secrets", "Secrets dans les variables d'environnement ; secret TOTP chiffré en AES-256-GCM avec clé dérivée (HKDF)"],
     ],
@@ -328,7 +331,7 @@ const children = [
     ["Couche", "Technologie", "Raison du choix"],
     [
       ["Interface", "React 19, Tailwind CSS 4, icônes Lucide", "Composants accessibles, rendu rapide sur mobile, charte personnalisée"],
-      ["Application", "Next.js 16 (App Router, Server Actions, Proxy)", "Rendu serveur, sécurité des actions intégrée, déploiement natif sur Vercel"],
+      ["Application", "Next.js 16 (App Router, Server Actions, Proxy)", "Rendu serveur, sécurité des actions intégrée, serveur Node.js standard (next start)"],
       ["Langage", "TypeScript strict", "Erreurs détectées avant l'exécution"],
       ["Validation", "Zod 4", "Même schéma pour les messages d'erreur et la sécurité"],
       ["Données", "PostgreSQL 16, Drizzle ORM", "Transactions, contraintes d'intégrité, requêtes typées et paramétrées"],
@@ -339,20 +342,33 @@ const children = [
   ),
   ...figure(DIA("09-composants.png"), "Diagramme de composants"),
   H(2, "7.1 Hébergement"),
-  P("Le choix porte sur Vercel pour l'application et Neon pour la base PostgreSQL, deux offres gratuites adaptées au volume d'une association de quelques dizaines de membres."),
+  P("L'association a retenu Render pour héberger l'application. Le fichier render.yaml, placé à la racine du dépôt, décrit le service web (Blueprint) : Render le lit, construit l'application à chaque envoi de code sur GitHub et la sert en HTTPS. La base de données est confiée à Neon, dont l'offre gratuite n'expire pas."),
+  table(
+    ["Composant", "Choix", "Motif"],
+    [
+      ["Service web", "Render, runtime Node.js 22, région Francfort, offre free", "Choix de l'association ; HTTPS, domaine personnalisé et déploiement continu inclus"],
+      ["Base de données", "Neon PostgreSQL 16, région Francfort", "Gratuite et durable ; Render Postgres gratuit est supprimé 30 jours après sa création"],
+      ["Build", "npm ci, migrations, données initiales, next build", "La commande de pré-déploiement de Render est réservée aux offres payantes : les migrations passent par le build"],
+      ["Démarrage", "next start sur le port fourni par Render (PORT)", "Serveur Node.js standard, aucune dépendance propre à un hébergeur"],
+      ["Santé", "/api/sante", "Render vérifie que l'application répond avant de basculer le trafic"],
+      ["Secret applicatif", "APP_SECRET généré par Render (256 bits)", "Jamais saisi ni transmis par une personne"],
+    ],
+    [20, 40, 40],
+  ),
+  P("Le proxy de Render ajoute l'adresse du visiteur à la fin de l'en-tête X-Forwarded-For sans effacer ce que le visiteur a pu y écrire lui-même. L'application lit donc la dernière entrée (CLIENT_IP_STRATEGY=xff-last) : une adresse falsifiée ne permet pas de contourner la limitation des tentatives de connexion."),
   table(
     ["Option", "Avantages", "Limites"],
     [
-      ["Vercel + Neon (retenu)", "Déploiement automatique depuis GitHub, HTTPS et CDN inclus, domaine personnalisé gratuit, PostgreSQL managé avec sauvegardes, base intégrée à Vercel", "Offre Vercel gratuite réservée à un usage non commercial, ce qui correspond à une association"],
-      ["Render (offre gratuite)", "Hébergement Node.js classique", "Service mis en veille après une période d'inactivité : premier chargement lent"],
-      ["Netlify + Supabase", "Offres gratuites généreuses", "Projet Supabase gratuit suspendu après une semaine sans activité"],
-      ["Serveur privé (VPS)", "Maîtrise complète", "Payant, maintenance système et sécurité à la charge de l'association"],
+      ["Render free + Neon (retenu)", "Gratuit ; déploiement automatique depuis GitHub ; HTTPS ; domaine personnalisé ; base durable", "Mise en veille après 15 minutes sans visite, réveil en une minute environ ; 750 heures d'instance gratuites par mois et par espace de travail"],
+      ["Render Starter + Neon", "Service toujours éveillé, même configuration", "Payant (à partir de 7 dollars par mois selon la grille de Render)"],
+      ["Render free + Render Postgres free", "Tout chez un seul fournisseur", "Base supprimée 30 jours après sa création, puis 14 jours de grâce : écarté"],
+      ["Vercel + Neon", "Aucune mise en veille", "Configuration de la version 1.0, remplacée à la demande de l'association"],
     ],
-    [24, 46, 30],
+    [24, 38, 38],
   ),
   ...figure(DIA("10-deploiement.png"), "Diagramme de déploiement"),
   H(2, "7.2 Nom de domaine apecov-ux.cm"),
-  P("Le domaine .cm s'enregistre auprès d'un bureau d'enregistrement agréé par l'ANTIC ; l'achat reste à la charge de l'association. Une fois le domaine obtenu, deux enregistrements DNS suffisent : A vers 76.76.21.21 pour apecov-ux.cm et CNAME vers cname.vercel-dns.com pour www. Vercel émet ensuite le certificat HTTPS. En attendant, l'application répond à l'adresse fournie par Vercel."),
+  P("Le domaine .cm s'enregistre auprès d'un bureau d'enregistrement agréé par l'ANTIC ; l'achat reste à la charge de l'association. Les deux noms, apecov-ux.cm et www.apecov-ux.cm, sont déjà déclarés dans render.yaml. Une fois le domaine obtenu, deux enregistrements DNS suffisent : A vers 216.24.57.1 pour apecov-ux.cm et CNAME vers apecov-ux.onrender.com pour www, en supprimant tout enregistrement AAAA. Render émet ensuite le certificat HTTPS. Il reste à ajouter la variable APP_URL=https://apecov-ux.cm pour que les QR codes des cartes et les liens envoyés pointent vers le domaine définitif. En attendant, l'application répond à l'adresse *.onrender.com attribuée par Render."),
 
   /* ------------------------------------------------------------------ */
   H(1, "8. Recette"),
@@ -361,9 +377,9 @@ const children = [
     ["Niveau", "Contenu", "Résultat"],
     [
       ["Analyse statique", "Contrôle de types TypeScript et ESLint (règles Next.js et React)", "0 erreur"],
-      ["Tests unitaires", "Ancienneté, situation en règle, tolérance d'un mois, 48 h ouvrables avec week-end, barèmes, prime de séparation, montants en lettres, neutralisation CSV", "8 sur 8"],
-      ["Tests de bout en bout", "22 parcours Playwright sur un serveur de production local et une base neuve", "22 sur 22"],
-      ["Build de production", "Compilation Next.js, 55 routes", "Réussi"],
+      ["Tests unitaires", "Ancienneté, situation en règle, tolérance d'un mois, 48 h ouvrables avec week-end, barèmes, prime de séparation, montants en lettres, neutralisation CSV, adresse IP derrière Render, TLS de la base, URL publique", "11 sur 11"],
+      ["Tests de bout en bout", "22 parcours Playwright sur un serveur lancé comme sur Render (build render-build, next start sur PORT, proxy) et une base neuve", "22 sur 22"],
+      ["Build de production", "Commande render-build : migrations, données initiales, compilation de 56 routes", "Réussi"],
     ],
     [22, 60, 18],
   ),
@@ -397,7 +413,7 @@ const children = [
   table(
     ["Étape", "Action", "Responsable"],
     [
-      ["1", "Création du projet Vercel et de la base Neon, variables d'environnement", "Administrateur technique"],
+      ["1", "Création de la base Neon, puis du Blueprint Render (DATABASE_URL, mot de passe administrateur)", "Administrateur technique"],
       ["2", "Achat du domaine apecov-ux.cm et configuration DNS", "Président, administrateur"],
       ["3", "Saisie des articles manquants et du barème de l'article 13", "Secrétaire général"],
       ["4", "Saisie des membres, des ayants droit et des mandats en cours", "Secrétariat"],
@@ -423,7 +439,16 @@ const children = [
 
   /* ------------------------------------------------------------------ */
   H(1, "10. Annexes"),
-  H(2, "10.1 Glossaire"),
+  H(2, "10.1 Historique du document"),
+  table(
+    ["Version", "Modification"],
+    [
+      ["v1.0", "Première version : hébergement Vercel et Neon"],
+      ["v1.1", "Hébergement sur Render (render.yaml, contrôle de santé, adresse IP derrière le proxy Render, DNS), base Neon conservée"],
+    ],
+    [18, 82],
+  ),
+  H(2, "10.2 Glossaire"),
   table(
     ["Terme", "Définition"],
     [
@@ -441,11 +466,11 @@ const children = [
     ],
     [28, 72],
   ),
-  H(2, "10.2 Écrans de référence"),
+  H(2, "10.3 Écrans de référence"),
   ...figure(CAP("01-accueil.jpg"), "Page d'accueil de la vitrine"),
   ...figure(CAP("30-bureau-tableau-de-bord.jpg"), "Tableau de bord du Bureau exécutif", { maxH: 700 }),
   ...figure(CAP("06-mobile-accueil.jpg"), "Vitrine sur smartphone", { widthPct: 40 }),
-  H(2, "10.3 Points ouverts"),
+  H(2, "10.4 Points ouverts"),
   ...bullets([
     "Pages impaires de la brochure à fournir (3 à 23) pour compléter les articles signalés.",
     "Barème de l'article 13 du règlement intérieur à saisir.",

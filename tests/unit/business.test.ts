@@ -56,3 +56,32 @@ test("CSV : neutralisation des formules", () => {
   assert.ok(csv.includes("'=1+1"));
   assert.ok(csv.includes("-5"));
 });
+
+import { clientIp } from "../../src/lib/client-ip";
+import { sslFor } from "../../src/db/ssl";
+import { appUrl } from "../../src/lib/app-url";
+
+test("adresse IP du client derrière le proxy Render", () => {
+  process.env.CLIENT_IP_STRATEGY = "xff-last";
+  const h = new Headers({ "x-forwarded-for": "6.6.6.6, 102.244.1.20" });
+  assert.equal(clientIp(h), "102.244.1.20", "la valeur falsifiée en tête est ignorée");
+  process.env.CLIENT_IP_STRATEGY = "x-real-ip";
+  assert.equal(clientIp(new Headers({ "x-real-ip": "41.202.1.1" })), "41.202.1.1");
+  delete process.env.CLIENT_IP_STRATEGY;
+});
+
+test("TLS selon l'hôte PostgreSQL", () => {
+  assert.equal(sslFor("postgresql://u:p@localhost:5432/db"), false);
+  assert.equal(sslFor("postgresql://u:p@dpg-abc123-a/apecov"), false, "réseau privé Render");
+  assert.equal(sslFor("postgresql://u:p@ep-cool-1.eu-central-1.aws.neon.tech/db?sslmode=require"), "require");
+});
+
+test("URL publique : domaine, puis adresse Render", () => {
+  delete process.env.APP_URL;
+  process.env.RENDER_EXTERNAL_URL = "https://apecov-ux.onrender.com/";
+  assert.equal(appUrl(), "https://apecov-ux.onrender.com");
+  process.env.APP_URL = "https://apecov-ux.cm";
+  assert.equal(appUrl(), "https://apecov-ux.cm");
+  delete process.env.APP_URL;
+  delete process.env.RENDER_EXTERNAL_URL;
+});

@@ -2,6 +2,7 @@ import "dotenv/config";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
+import { sslFor } from "../src/db/ssl";
 
 async function main() {
   const url = process.env.DATABASE_URL;
@@ -12,7 +13,7 @@ async function main() {
   const sql = postgres(url, {
     max: 1,
     prepare: false,
-    ssl: url.includes("localhost") || url.includes("127.0.0.1") ? false : "require",
+    ssl: sslFor(url),
   });
   await migrate(drizzle(sql), { migrationsFolder: "./drizzle" });
   await sql.end();

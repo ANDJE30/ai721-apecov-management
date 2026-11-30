@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import "./globals.css";
+import { appUrl } from "@/lib/app-url";
 
-const APP_URL = process.env.APP_URL ?? "https://apecov-ux.cm";
+const APP_URL = appUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),

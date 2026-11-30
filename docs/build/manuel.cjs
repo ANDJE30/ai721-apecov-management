@@ -4,7 +4,7 @@ const { P, H, bullets, numbered, table, callout, figure, cover, toc, buildDocume
 
 const ROOT = path.resolve(__dirname, "../..");
 const CAP = (f) => path.join(ROOT, "docs/captures", f);
-const VERSION = "v1.0";
+const VERSION = "v1.1";
 let n = 0;
 const steps = (items) => numbered(items, `num${n++}`);
 const shot = (f, caption, opts) => figure(CAP(f), caption, opts);
@@ -18,7 +18,8 @@ const children = [
     subtitle: "Guide pas à pas pour les membres, le Bureau exécutif et les organes de contrôle",
     meta: [
       ["Application", "Site vitrine et espace de gestion de l'APECOV"],
-      ["Adresse", "https://apecov-ux.cm (après mise en service du domaine)"],
+      ["Adresse", "https://apecov-ux.cm après mise en service du domaine ; en attendant, l'adresse *.onrender.com attribuée par Render"],
+      ["Hébergement", "Render (service web, région Francfort) et Neon (base PostgreSQL)"],
       ["Public", "Membres, Bureau exécutif, commissaires aux comptes, commission de contrôle, administrateur"],
       ["Version", `${VERSION} du 30 novembre 2026`],
       ["Assistance", "Secrétariat général de l'APECOV"],
@@ -293,10 +294,13 @@ const children = [
   ...shot("54-admin-audit.jpg", "Journal d'audit"),
   H(2, "8.4 Exploitation"),
   ...bullets([
-    "Hébergement : Vercel (application) et Neon (base PostgreSQL). Les étapes de mise en ligne et la configuration du domaine apecov-ux.cm figurent dans le fichier README du dépôt.",
+    "Hébergement : Render pour l'application (service web apecov-ux, décrit dans render.yaml) et Neon pour la base PostgreSQL. Les étapes de mise en ligne et la configuration du domaine apecov-ux.cm figurent dans le fichier README du dépôt.",
+    "Tableau de bord Render : onglet Logs pour les journaux du serveur, Events pour l'historique des déploiements, Environment pour les variables, Settings pour les domaines.",
+    "Contrôle de santé : https://apecov-ux.cm/api/sante répond {\"statut\":\"ok\"} ; avec ?base=1, il vérifie aussi la base de données.",
+    "Offre gratuite : le service s'endort après 15 minutes sans visite et la première page suivante met environ une minute à s'afficher. Passer le service en offre Starter (payante) supprime cette attente.",
     "Sauvegardes : Neon conserve un historique qui permet de restaurer la base à un instant passé ; un export régulier du journal de caisse et de la liste des membres en CSV complète cette protection.",
-    "Mises à jour : chaque envoi de code sur la branche de production redéploie l'application et applique les migrations de base.",
-    "Variables sensibles (APP_SECRET, accès à la base) : uniquement dans les réglages Vercel, jamais dans un message ou un document.",
+    "Mises à jour : chaque envoi de code sur la branche suivie par Render redéploie l'application ; le build applique les migrations de base avant de compiler.",
+    "Variables sensibles (APP_SECRET, DATABASE_URL, mot de passe administrateur initial) : uniquement dans l'onglet Environment de Render, jamais dans un message ou un document.",
   ]),
 
   /* ------------------------------------------------------------------ */
@@ -310,7 +314,8 @@ const children = [
       ["Je suis « à régulariser » alors que j'ai payé", "Comparer « Mes paiements » avec vos reçus ; signaler au Trésorier un paiement manquant."],
       ["Bouton absent d'un écran", "Votre rôle n'autorise pas cette action : s'adresser au Secrétaire général."],
       ["La page affiche « Un incident est survenu »", "Cliquer sur « Réessayer » ; si cela persiste, transmettre le code affiché à l'administrateur."],
-      ["Le domaine apecov-ux.cm ne répond pas", "Vérifier l'achat du domaine et les enregistrements DNS (A et CNAME) décrits au chapitre 8."],
+      ["La première page met près d'une minute à s'afficher", "Le service gratuit de Render s'était endormi faute de visite ; les pages suivantes sont rapides. L'offre Starter supprime cette attente."],
+      ["Le domaine apecov-ux.cm ne répond pas", "Vérifier l'achat du domaine et les enregistrements DNS : A vers 216.24.57.1 pour apecov-ux.cm, CNAME vers apecov-ux.onrender.com pour www."],
     ],
     [34, 66],
   ),

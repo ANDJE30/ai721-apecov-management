@@ -1,7 +1,10 @@
 import type { MetadataRoute } from "next";
+import { appUrl } from "@/lib/app-url";
+
+export const dynamic = "force-dynamic";
 
 export default function robots(): MetadataRoute.Robots {
-  const base = process.env.APP_URL ?? "https://apecov-ux.cm";
+  const base = appUrl();
   return {
     rules: [{ userAgent: "*", allow: "/", disallow: ["/espace", "/connexion", "/api", "/verifier"] }],
     sitemap: `${base}/sitemap.xml`,

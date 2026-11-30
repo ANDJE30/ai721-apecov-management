@@ -9,6 +9,7 @@ import { getSettings } from "@/lib/settings";
 import { PageHeader } from "@/components/ui/card";
 import { MemberCard, fiscalYearLabel } from "@/components/member-card";
 import { PrintButton } from "@/components/print-button";
+import { appUrl } from "@/lib/app-url";
 
 export const metadata = { title: "Carte de membre" };
 
@@ -30,7 +31,7 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
         title="Carte de membre"
         actions={<PrintButton label="Imprimer la carte" />}
       />
-      <MemberCard member={m} appUrl={process.env.APP_URL ?? "https://apecov-ux.cm"} fiscalYear={fiscalYearLabel(s.dues.fiscalYearStartMonth)} inGoodStanding={Boolean(standing?.inGoodStanding)} />
+      <MemberCard member={m} appUrl={appUrl()} fiscalYear={fiscalYearLabel(s.dues.fiscalYearStartMonth)} inGoodStanding={Boolean(standing?.inGoodStanding)} />
     </>
   );
 }

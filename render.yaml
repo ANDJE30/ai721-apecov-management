@@ -1,0 +1,55 @@
+# Blueprint Render de la plateforme APECOV (https://render.com/docs/blueprint-spec)
+# Création : Render > New > Blueprint > dépôt andje30/ai721-apecov-management.
+#
+# Base de données : Render Postgres gratuit est supprimé 30 jours après sa création (puis 14 jours
+# de grâce). Pour les données d'une association, utiliser une base qui dure :
+#   - Neon (gratuit, sans expiration) : coller son URL dans DATABASE_URL lors de la création ;
+#   - ou Render Postgres payant : décommenter le bloc « databases » en bas de fichier et
+#     remplacer DATABASE_URL par « fromDatabase ».
+services:
+  - type: web
+    name: apecov-ux
+    runtime: node
+    plan: free # « starter » supprime la mise en veille après 15 min sans visite
+    region: frankfurt # région Render la plus proche de Yaoundé
+    buildCommand: npm ci --include=dev && npm run render-build
+    startCommand: npm start
+    healthCheckPath: /api/sante
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: DATABASE_URL
+        sync: false # URL PostgreSQL (Neon conseillé), saisie à la création du Blueprint
+      - key: APP_SECRET
+        generateValue: true # 256 bits aléatoires générés par Render
+      - key: SEED_ADMIN_EMAIL
+        value: admin@apecov-ux.cm
+      - key: SEED_ADMIN_PASSWORD
+        sync: false # 12 caractères minimum, à changer à la première connexion
+      - key: SEED_DEMO
+        value: "false" # "true" pour charger les comptes et données de démonstration
+      - key: CLIENT_IP_STRATEGY
+        value: xff-last # adresse IP réelle ajoutée par le proxy Render en fin de X-Forwarded-For
+      - key: DB_POOL_MAX
+        value: "5"
+      # APP_URL : à ajouter avec la valeur https://apecov-ux.cm une fois le domaine actif.
+      # Sans elle, l'application utilise l'adresse *.onrender.com fournie par Render.
+    domains:
+      - apecov-ux.cm
+      - www.apecov-ux.cm
+
+# databases:
+#   - name: apecov-db
+#     plan: basic-256mb
+#     region: frankfurt
+#     databaseName: apecov
+#     user: apecov
+#     postgresMajorVersion: "16"
+# puis, dans envVars du service, remplacer DATABASE_URL par :
+#      - key: DATABASE_URL
+#        fromDatabase:
+#          name: apecov-db
+#          property: connectionString

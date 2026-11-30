@@ -3,11 +3,12 @@ flowchart LR
     UI[Pages React 19<br/>rendues côté serveur]
     F[Formulaires<br/>et actions]
   end
-  subgraph APP["Application Next.js 16 sur Vercel (région cdg1)"]
+  subgraph APP["Service web Node.js sur Render (Francfort) · Next.js 16"]
     PX[Proxy<br/>CSP à nonce, redirections]
     PUB[Vitrine<br/>app/public]
     AUTH[Authentification<br/>app/auth]
     ESP[Espace de gestion<br/>app/espace]
+    SAN[Contrôle de santé<br/>/api/sante]
     ACT[Actions serveur<br/>validation Zod]
     DAL[Couche d'accès aux données<br/>utilisateur courant, permissions]
     BUS[Règles métier<br/>ancienneté, en règle, 48 h, barèmes]

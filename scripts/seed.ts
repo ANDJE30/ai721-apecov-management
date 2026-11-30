@@ -14,13 +14,14 @@ import * as s from "../src/db/schema";
 import { STATUTS, REGLEMENT } from "../src/content/legal";
 import { DEFAULT_SETTINGS_SEED } from "./seed-settings";
 import { addBusinessHours, periodsBetween } from "../src/lib/business";
+import { sslFor } from "../src/db/ssl";
 
 const url = process.env.DATABASE_URL;
 if (!url) {
   console.warn("[seed] DATABASE_URL absent : initialisation ignorée.");
   process.exit(0);
 }
-const client = postgres(url, { max: 1, prepare: false, ssl: /localhost|127\.0\.0\.1/.test(url) ? false : "require" });
+const client = postgres(url, { max: 1, prepare: false, ssl: sslFor(url) });
 const db = drizzle(client, { schema: s });
 
 const ARGON = { memoryCost: 19456, timeCost: 2, parallelism: 1, outputLen: 32 } as const;

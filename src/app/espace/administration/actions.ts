@@ -12,9 +12,9 @@ import { audit } from "@/lib/audit";
 import { randomToken, readableCode, sha256 } from "@/lib/crypto";
 import { hashPassword } from "@/lib/password";
 import { destroyAllSessions } from "@/lib/auth/session";
+import { appUrl } from "@/lib/app-url";
 import { saveSetting, DEFAULT_SETTINGS, getSettings, type AppSettings } from "@/lib/settings";
 
-const appUrl = () => (process.env.APP_URL ?? "https://apecov-ux.cm").replace(/\/$/, "");
 
 async function makeResetLink(userId: string, createdById: string) {
   const token = randomToken(32);
