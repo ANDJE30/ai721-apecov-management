@@ -189,6 +189,15 @@ function cover({ logo, kind, title, subtitle, meta }) {
       [32, 68],
       { boldFirst: true, size: 20 },
     ),
+    new d.Paragraph({
+      alignment: d.AlignmentType.CENTER,
+      spacing: { before: 400 },
+      children: [
+        ...runs("Une application ", { size: 20, color: C.muted }),
+        ...runs("AI721", { bold: true, size: 20, color: C.navy }),
+        ...runs(" · « Per ardua, ad astra »", { size: 20, color: C.orange, italics: true }),
+      ],
+    }),
     new d.Paragraph({ children: [new d.PageBreak()] }),
   ];
 }
@@ -215,6 +224,7 @@ function buildDocument({ title, shortTitle, version, children }) {
       new d.Paragraph({
         alignment: d.AlignmentType.CENTER,
         children: [
+          new d.TextRun({ text: "AI721 · « Per ardua, ad astra »   ·   ", font: FONT, size: 16, color: C.muted, italics: true }),
           new d.TextRun({ text: "Page ", font: FONT, size: 16, color: C.muted }),
           new d.TextRun({ children: [d.PageNumber.CURRENT], font: FONT, size: 16, color: C.muted }),
           new d.TextRun({ text: " sur ", font: FONT, size: 16, color: C.muted }),
@@ -228,7 +238,7 @@ function buildDocument({ title, shortTitle, version, children }) {
     paragraph: { spacing: { before, after }, keepNext: true, keepLines: true, ...extra },
   });
   return new d.Document({
-    creator: "APECOV",
+    creator: "AI721",
     title,
     description: title,
     features: { updateFields: true },

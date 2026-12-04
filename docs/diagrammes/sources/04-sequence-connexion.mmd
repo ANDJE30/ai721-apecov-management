@@ -3,29 +3,35 @@ sequenceDiagram
   actor U as Utilisateur
   participant B as Navigateur
   participant PX as Proxy (CSP à nonce)
-  participant A as Action de connexion
+  participant A as Actions de connexion
   participant DB as PostgreSQL
   U->>B: E-mail et mot de passe
   B->>PX: POST /connexion
   PX->>A: Requête + en-têtes de sécurité
   A->>DB: Limitation de débit (IP et e-mail)
-  A->>DB: Recherche du compte
-  alt compte inconnu
-    A->>A: Vérification Argon2id factice (temps constant)
+  A->>DB: Échecs récents pour cette adresse
+  alt 5 échecs en 15 min, compte connu ou non
+    A-->>B: Même message de blocage (pas d'énumération)
+  else compte inconnu ou mot de passe faux
+    A->>A: Argon2id réel ou factice (temps constant)
+    A->>DB: Échec compté par adresse, journal d'audit
     A-->>B: Message générique d'échec
-  else mot de passe faux
-    A->>DB: Échecs + 1 (verrouillage 15 min à 5)
-    A-->>B: Même message générique
   else mot de passe correct
     alt double authentification active
       A->>DB: Session « 2FA en attente » (10 min)
       A-->>B: Redirection vers /connexion/verification
       U->>B: Code TOTP ou code de secours
       B->>A: Vérification du code
-      A->>DB: Session promue (24 h max, 3 h d'inactivité)
+      A->>DB: Limites par session (6) et par compte (10)
+      A->>DB: Pas de 30 s déjà utilisé ? (anti-rejeu)
+      A->>DB: Session en attente supprimée, nouveau jeton (anti-fixation)
     else sans 2FA
       A->>DB: Session créée (jeton haché SHA-256)
     end
     A-->>B: Cookie __Host- HttpOnly, Secure, SameSite=Lax
-    A->>DB: Journal d'audit « auth.login »
+    A->>DB: Journal d'audit scellé « auth.login »
+    opt fonction soumise à la 2FA obligatoire, non encore enrôlée
+      B->>A: Toute page de gestion
+      A-->>B: Redirection vers Sécurité du compte (enrôlement imposé)
+    end
   end

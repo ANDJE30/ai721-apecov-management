@@ -1,0 +1,23 @@
+flowchart LR
+  subgraph ECR["Écriture d'une entrée"]
+    direction TB
+    E1([Opération sensible]) --> E2[Transaction et verrou consultatif]
+    E2 --> E3[Lire le sceau de la dernière entrée<br/>ou « GENESE »]
+    E3 --> E4["Sceau = HMAC-SHA256(clé dérivée d'APP_SECRET,<br/>sceau précédent | contenu canonique)"]
+    E4 --> E5[Insérer l'entrée avec n° d'ordre,<br/>sceau précédent et sceau]
+  end
+  subgraph VER["Vérification « Vérifier l'intégrité »"]
+    direction TB
+    V1([Administrateur ou commissaire]) --> V2[Lire toutes les entrées<br/>dans l'ordre d'insertion]
+    V2 --> V3{Entrée scellée ?}
+    V3 -- non --> V4[Comptée « antérieure au scellement »] --> V8
+    V3 -- oui --> V5{Sceau précédent<br/>= sceau attendu ?}
+    V5 -- non --> X1[/Rompue : entrée supprimée<br/>ou modifiée avant celle-ci/]
+    V5 -- oui --> V6{Sceau recalculé<br/>= sceau enregistré ?}
+    V6 -- non --> X2[/Rompue : contenu modifié/]
+    V6 -- oui --> V7[Sceau attendu = sceau de l'entrée]
+    V7 --> V8{Encore des entrées ?}
+    V8 -- oui --> V3
+    V8 -- non --> OK[/Journal intact : dernier sceau affiché,<br/>à reporter au procès-verbal/]
+  end
+  ECR -.-> VER
