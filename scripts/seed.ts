@@ -15,8 +15,9 @@ import { STATUTS, REGLEMENT } from "../src/content/legal";
 import { DEFAULT_SETTINGS_SEED } from "./seed-settings";
 import { addBusinessHours, periodsBetween } from "../src/lib/business";
 import { sslFor } from "../src/db/ssl";
+import { explainDatabaseError, normalizeDatabaseUrl } from "../src/db/url";
 
-const url = process.env.DATABASE_URL;
+const url = normalizeDatabaseUrl(process.env.DATABASE_URL);
 if (!url) {
   console.warn("[seed] DATABASE_URL absent : initialisation ignorée.");
   process.exit(0);
@@ -555,7 +556,8 @@ async function main() {
 }
 
 main().catch(async (err) => {
-  console.error("[seed] Échec :", err);
-  await client.end();
+  // Pas de console.error(err) : le texte de requête Drizzle contiendrait les paramètres (empreinte du mot de passe).
+  console.error(`[seed] ÉCHEC : ${explainDatabaseError(err)}.`);
+  await client.end({ timeout: 1 }).catch(() => {});
   process.exit(1);
 });

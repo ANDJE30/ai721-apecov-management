@@ -3,12 +3,15 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";
 import { sslFor } from "./ssl";
+import { databaseUrlProblem, normalizeDatabaseUrl } from "./url";
 
 const globalForDb = globalThis as unknown as { pgClient?: ReturnType<typeof postgres> };
 
 function createClient() {
-  const url = process.env.DATABASE_URL;
+  const url = normalizeDatabaseUrl(process.env.DATABASE_URL);
   if (!url) throw new Error("DATABASE_URL manquant : configurez la base PostgreSQL.");
+  const problem = databaseUrlProblem(url);
+  if (problem) throw new Error(problem);
   return postgres(url, {
     max: Number(process.env.DB_POOL_MAX ?? 5),
     idle_timeout: 20,
