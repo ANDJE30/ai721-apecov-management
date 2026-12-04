@@ -6,6 +6,8 @@ import { db } from "@/db";
 import { users, members } from "@/db/schema";
 import { readSessionToken, validateSessionToken } from "./session";
 import { can, type Permission, type Role } from "./permissions";
+import { getSettings } from "@/lib/settings";
+import { twoFactorRequired } from "@/lib/security-policy";
 
 export type CurrentUser = {
   id: string;
@@ -64,10 +66,23 @@ export const getPendingTwoFactor = cache(async () => {
   return session;
 });
 
-export async function requireUser(opts: { allowPasswordChange?: boolean } = {}): Promise<CurrentUser> {
+/** La fonction de l'utilisateur impose-t-elle une double authentification qu'il n'a pas encore activée ? */
+export async function mustEnrollTwoFactor(user: Pick<CurrentUser, "role" | "totpEnabled">): Promise<boolean> {
+  if (user.totpEnabled) return false;
+  const s = await getSettings();
+  return twoFactorRequired(user.role, s.security.mandatory2fa);
+}
+
+export async function isTwoFactorMandatory(role: Role): Promise<boolean> {
+  const s = await getSettings();
+  return twoFactorRequired(role, s.security.mandatory2fa);
+}
+
+export async function requireUser(opts: { allowPasswordChange?: boolean; allowTwoFactorSetup?: boolean } = {}): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/connexion");
   if (user.mustChangePassword && !opts.allowPasswordChange) redirect("/espace/securite/mot-de-passe?premiere=1");
+  if (!opts.allowTwoFactorSetup && (await mustEnrollTwoFactor(user))) redirect("/espace/securite?double=obligatoire");
   return user;
 }
 
@@ -84,6 +99,7 @@ export async function assertPermission(permission: Permission): Promise<CurrentU
   const user = await getCurrentUser();
   if (!user) throw new AuthError("Session expirée. Reconnectez-vous.");
   if (user.mustChangePassword) throw new AuthError("Changez d'abord votre mot de passe.");
+  if (await mustEnrollTwoFactor(user)) throw new AuthError("Activez d'abord la double authentification (menu Sécurité du compte).");
   if (!can(user.role, permission)) throw new AuthError("Action non autorisée pour votre rôle.");
   return user;
 }

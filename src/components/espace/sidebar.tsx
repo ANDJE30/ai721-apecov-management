@@ -77,7 +77,12 @@ export function Sidebar({ sections, badges }: { sections: NavSection[]; badges: 
       <div className="flex-1 overflow-y-auto px-3 py-5">
         <NavList sections={sections} badges={badges} />
       </div>
-      <div className="border-t border-white/8 px-6 py-3 text-[11px] text-brand-300">« Ora et Labora »</div>
+      <div className="border-t border-white/8 px-6 py-3 text-[11px] leading-relaxed text-brand-300">
+        <p>« Ora et Labora »</p>
+        <p>
+          Une application <span className="font-semibold text-brand-100">AI721</span> · <span className="italic">« Per ardua, ad astra »</span>
+        </p>
+      </div>
     </aside>
   );
 }
@@ -117,6 +122,9 @@ export function MobileSidebar({ sections, badges }: { sections: NavSection[]; ba
             <div className="flex-1 overflow-y-auto px-3 py-5">
               <NavList sections={sections} badges={badges} onNavigate={() => setOpen(false)} />
             </div>
+            <p className="border-t border-white/8 px-6 py-3 text-[11px] text-brand-300">
+              Une application <span className="font-semibold text-brand-100">AI721</span> · <span className="italic">« Per ardua, ad astra »</span>
+            </p>
           </div>
         </div>
       ) : null}

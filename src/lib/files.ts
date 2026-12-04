@@ -1,5 +1,6 @@
 import "server-only";
 import { sha256 } from "./crypto";
+import { activeContentReason } from "./security-policy";
 
 export const MAX_UPLOAD_BYTES = 3 * 1024 * 1024; // 3 Mo (limite des fonctions : 4,5 Mo)
 
@@ -15,7 +16,8 @@ const SIGNATURES: { mime: string; ext: string; check: (b: Buffer) => boolean }[]
   {
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ext: "docx",
-    check: (b) => b[0] === 0x50 && b[1] === 0x4b,
+    // Archive ZIP contenant bien un document Word (et pas n'importe quelle archive).
+    check: (b) => b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04 && b.includes("[Content_Types].xml") && b.includes("word/"),
   },
 ];
 
@@ -28,6 +30,8 @@ export async function checkUpload(file: File | null, opts: { required?: boolean 
   const data = Buffer.from(await file.arrayBuffer());
   const sig = SIGNATURES.find((s) => s.check(data));
   if (!sig) return "Type de fichier non autorisé (PDF, PNG, JPEG, WEBP ou DOCX).";
+  const active = activeContentReason(sig.mime, data);
+  if (active) return active;
   const base = file.name
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")

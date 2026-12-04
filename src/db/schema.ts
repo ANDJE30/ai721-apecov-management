@@ -1,4 +1,5 @@
 import {
+  bigserial,
   pgTable,
   pgEnum,
   uuid,
@@ -307,8 +308,12 @@ export const auditLogs = pgTable(
     ipAddress: varchar("ip_address", { length: 64 }),
     userAgent: varchar("user_agent", { length: 255 }),
     createdAt: createdAt(),
+    /** Ordre d'insertion et sceau HMAC chaîné (journal infalsifiable sans APP_SECRET). */
+    seq: bigserial("seq", { mode: "number" }).notNull(),
+    prevHash: varchar("prev_hash", { length: 64 }),
+    chainHash: varchar("chain_hash", { length: 64 }),
   },
-  (t) => [index("audit_created_idx").on(t.createdAt), index("audit_entity_idx").on(t.entity, t.entityId)],
+  (t) => [index("audit_created_idx").on(t.createdAt), index("audit_entity_idx").on(t.entity, t.entityId), uniqueIndex("audit_seq_idx").on(t.seq)],
 );
 
 export const notifications = pgTable(

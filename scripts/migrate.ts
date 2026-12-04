@@ -27,6 +27,7 @@ async function main() {
     return;
   }
   const sql = postgres(url, {
+    onnotice: () => {},
     max: 1,
     prepare: false,
     ssl: sslFor(url),

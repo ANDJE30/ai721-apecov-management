@@ -7,9 +7,10 @@ const { chromium } = require("playwright");
 const fs = require("node:fs");
 const path = require("node:path");
 
+const { login } = require("./two-factor.cjs");
 const BASE = process.env.BASE_URL || "http://localhost:10000";
 const AXE = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
-const PUBLIC = ["/", "/a-propos", "/statuts", "/reglement-interieur", "/actualites", "/actualites/lancement-plateforme-apecov", "/adhesion", "/contact", "/confidentialite", "/conditions-generales", "/connexion", "/mot-de-passe-oublie", "/page-inexistante"];
+const PUBLIC = ["/", "/a-propos", "/statuts", "/reglement-interieur", "/actualites", "/actualites/lancement-plateforme-apecov", "/adhesion", "/contact", "/confidentialite", "/conditions-generales", "/securite", "/connexion", "/mot-de-passe-oublie", "/page-inexistante"];
 const PRIVATE = ["/espace", "/espace/profil", "/espace/membres", "/espace/cotisations", "/espace/finances", "/espace/assistances", "/espace/reunions", "/espace/elections", "/espace/documents", "/espace/rapports", "/espace/audience", "/espace/securite"];
 
 async function audit(page, url) {
@@ -30,10 +31,7 @@ async function audit(page, url) {
     await ctx.addCookies([{ name: "apecov_theme", value: theme, url: BASE }, { name: "apecov_consent", value: "refuse", url: BASE }]);
     const page = await ctx.newPage();
     for (const url of PUBLIC) for (const v of await audit(page, url)) report.violations.push({ theme, url, ...v });
-    await page.goto(BASE + "/connexion", { waitUntil: "networkidle" });
-    await page.getByLabel(/^Adresse e-mail/).fill(process.env.A11Y_USER || "president@demo.apecov-ux.cm");
-    await page.getByLabel(/^Mot de passe\s*\*?$/).fill(process.env.A11Y_PASS || "Demo-Apecov-2026!");
-    await Promise.all([page.waitForURL((u) => !u.pathname.startsWith("/connexion")), page.getByRole("button", { name: "Se connecter" }).click()]);
+    await login(page, BASE, process.env.A11Y_USER || "president@demo.apecov-ux.cm", process.env.A11Y_PASS || "Demo-Apecov-2026!");
     for (const url of PRIVATE) for (const v of await audit(page, url)) report.violations.push({ theme, url, ...v });
     await ctx.close();
   }

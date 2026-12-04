@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/conditions-generales" },
 };
 
-const UPDATED = "1er décembre 2026";
+const UPDATED = "4 décembre 2026";
 
 export default async function TermsPage() {
   const s = await getSettings();
@@ -28,6 +28,7 @@ export default async function TermsPage() {
           exercice. Contact : {s.association.email}.
         </p>
         <p>Hébergement : Render (application) et Neon (base de données), serveurs situés à Francfort, Allemagne.</p>
+        <p>Conception et réalisation de l&apos;application : AI721, « Per ardua, ad astra ».</p>
         <h2>3. Accès</h2>
         <p>
           La vitrine est libre d&apos;accès. L&apos;espace de gestion est réservé aux personnes dont le compte a été créé par le Secrétariat général ; chaque
@@ -36,7 +37,11 @@ export default async function TermsPage() {
         <h2>4. Compte personnel</h2>
         <ul>
           <li>Les identifiants sont personnels : ne les communiquez à personne, membres du Bureau compris.</li>
-          <li>Le mot de passe provisoire doit être remplacé à la première connexion ; la double authentification est recommandée pour les fonctions du Bureau.</li>
+          <li>Le mot de passe provisoire doit être remplacé à la première connexion.</li>
+          <li>
+            La double authentification est obligatoire pour les fonctions désignées par l&apos;administrateur (par défaut : administrateur, Président,
+            Vice-président, Trésorier) et recommandée pour tous les autres comptes.
+          </li>
           <li>Toute utilisation suspecte de votre compte doit être signalée au Secrétariat général.</li>
           <li>Un compte peut être suspendu en cas de départ, de radiation ou d&apos;usage contraire aux présentes conditions.</li>
         </ul>
@@ -46,6 +51,10 @@ export default async function TermsPage() {
           contenus illicites, injurieux ou sans rapport avec l&apos;association, ou d&apos;envoyer des messages en masse par les formulaires. Les
           déclarations de paiement et les pièces jointes doivent être exactes : une fausse déclaration relève des sanctions prévues par le règlement
           intérieur.
+        </p>
+        <p>
+          Une faille de sécurité découverte de bonne foi se signale selon la procédure de la page{" "}
+          <Link href="/securite">Sécurité et signalement</Link> ; toute exploitation au-delà de la simple démonstration reste interdite.
         </p>
         <h2>6. Propriété intellectuelle</h2>
         <p>

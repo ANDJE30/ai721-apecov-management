@@ -8,11 +8,12 @@ import QRCode from "qrcode";
 import { db } from "@/db";
 import { sessions, users } from "@/db/schema";
 import { runAction, UserError, type ActionState } from "@/lib/action";
-import { assertUser } from "@/lib/auth/dal";
+import { assertUser, isTwoFactorMandatory } from "@/lib/auth/dal";
+import { checkSecondFactor } from "@/lib/auth/totp";
 import { audit } from "@/lib/audit";
-import { decrypt, encrypt, readableCode, sha256 } from "@/lib/crypto";
+import { encrypt, readableCode, sha256 } from "@/lib/crypto";
 import { hashPassword, passwordPolicyErrors, verifyPassword } from "@/lib/password";
-import { createSession, destroyAllSessions } from "@/lib/auth/session";
+import { createSession, destroyAllSessions, destroyOtherSessions } from "@/lib/auth/session";
 import { rateLimit } from "@/lib/rate-limit";
 
 const pwdSchema = z
@@ -43,6 +44,8 @@ export async function changePasswordAction(_p: ActionState, form: FormData): Pro
 /** Étape 1 : génère un secret TOTP (non activé tant que le code n'est pas confirmé). */
 export async function startTwoFactorAction(): Promise<ActionState> {
   const user = await assertUser();
+  // Un secret actif ne se remplace pas depuis une session : il faut d'abord désactiver (mot de passe + code).
+  if (user.totpEnabled) return { ok: false, message: "La double authentification est déjà active." };
   const secret = new OTPAuth.Secret({ size: 20 });
   const totp = new OTPAuth.TOTP({ issuer: "APECOV", label: user.email, secret, digits: 6, period: 30 });
   await db.update(users).set({ totpSecretEnc: encrypt(secret.base32), totpEnabled: false }).where(eq(users.id, user.id));
@@ -55,11 +58,13 @@ export async function confirmTwoFactorAction(_p: ActionState, form: FormData): P
     const user = await assertUser();
     if (!(await rateLimit(`2fa-setup:${user.id}`, 10, 15 * 60))) throw new UserError("Trop de tentatives, patientez.");
     const [u] = await db.select().from(users).where(eq(users.id, user.id));
+    if (u.totpEnabled) throw new UserError("La double authentification est déjà active.");
     if (!u.totpSecretEnc) throw new UserError("Recommencez la configuration.");
-    const totp = new OTPAuth.TOTP({ secret: OTPAuth.Secret.fromBase32(decrypt(u.totpSecretEnc)), digits: 6, period: 30 });
-    if (totp.validate({ token: code, window: 1 }) === null) return { ok: false, message: "Code incorrect. Vérifiez l'heure de votre téléphone.", errors: { code: ["Incorrect."] } };
+    if ((await checkSecondFactor({ ...u, recoveryCodes: null }, code)) !== "ok") return { ok: false, message: "Code incorrect. Vérifiez l'heure de votre téléphone.", errors: { code: ["Incorrect."] } };
     const codes = Array.from({ length: 8 }, () => `${readableCode(4)}-${readableCode(4)}`);
     await db.update(users).set({ totpEnabled: true, recoveryCodes: codes.map((c) => sha256(c)) }).where(eq(users.id, u.id));
+    // Les sessions ouvertes avec le seul mot de passe sont fermées : seule celle-ci reste active.
+    await destroyOtherSessions(u.id, user.sessionId);
     await audit(user, "auth.2fa_enabled", "user", u.id);
     revalidatePath("/espace/securite");
     return { ok: true, message: "Double authentification activée.", data: { codes } };
@@ -67,10 +72,15 @@ export async function confirmTwoFactorAction(_p: ActionState, form: FormData): P
 }
 
 export async function disableOwnTwoFactorAction(_p: ActionState, form: FormData): Promise<ActionState> {
-  return runAction(z.object({ current: z.string().min(1, "Mot de passe requis.") }), form, async ({ current }) => {
+  const schema = z.object({ current: z.string().min(1, "Mot de passe requis.").max(128), code: z.string().min(6, "Code à 6 chiffres ou code de secours.").max(20) });
+  return runAction(schema, form, async ({ current, code }) => {
     const user = await assertUser();
+    if (await isTwoFactorMandatory(user.role)) throw new UserError("Votre fonction impose la double authentification : elle ne peut pas être désactivée. En cas de perte du téléphone, demandez une réinitialisation à l'administrateur.");
+    if (!(await rateLimit(`2fa-disable:${user.id}`, 5, 15 * 60))) throw new UserError("Trop de tentatives, patientez.");
     const [u] = await db.select().from(users).where(eq(users.id, user.id));
     if (!(await verifyPassword(u.passwordHash, current))) return { ok: false, message: "Mot de passe incorrect.", errors: { current: ["Incorrect."] } };
+    const second = await checkSecondFactor(u, code);
+    if (second === "invalid" || second === "replay") return { ok: false, message: "Code incorrect ou déjà utilisé.", errors: { code: ["Incorrect."] } };
     await db.update(users).set({ totpEnabled: false, totpSecretEnc: null, recoveryCodes: null }).where(eq(users.id, u.id));
     await audit(user, "auth.2fa_disabled", "user", u.id);
     revalidatePath("/espace/securite");

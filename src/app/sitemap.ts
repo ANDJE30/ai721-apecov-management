@@ -27,6 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/contact`, changeFrequency: "yearly", priority: 0.5 },
     { url: `${base}/confidentialite`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${base}/conditions-generales`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${base}/securite`, changeFrequency: "yearly", priority: 0.3 },
   ];
   return [...pages, ...news.map((n) => ({ url: `${base}/actualites/${n.slug}`, lastModified: n.updatedAt, changeFrequency: "monthly" as const, priority: 0.6 }))];
 }

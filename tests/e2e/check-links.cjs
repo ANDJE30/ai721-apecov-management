@@ -5,6 +5,7 @@
  */
 const { chromium } = require("playwright");
 
+const { login } = require("./two-factor.cjs");
 const BASE = process.env.BASE_URL || "http://localhost:10000";
 const MAX_PAGES = Number(process.env.MAX_PAGES || 400);
 
@@ -59,10 +60,7 @@ async function crawl(page, starts, allow) {
   const fromSitemap = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
   const pub = await crawl(page, ["/", ...fromSitemap.filter((p) => p !== "/")], (p) => !p.startsWith("/espace") && !/\.(pdf|png|jpg|ico|webmanifest|xml|txt)$/.test(p.split("?")[0]));
   // 2. Espace connecté (compte du Président)
-  await page.goto(`${BASE}/connexion`, { waitUntil: "networkidle" });
-  await page.getByLabel(/^Adresse e-mail/).fill(process.env.LINK_USER || "president@demo.apecov-ux.cm");
-  await page.getByLabel(/^Mot de passe\s*\*?$/).fill(process.env.LINK_PASS || "Demo-Apecov-2026!");
-  await Promise.all([page.waitForURL((u) => !u.pathname.startsWith("/connexion")), page.getByRole("button", { name: "Se connecter" }).click()]);
+  await login(page, BASE, process.env.LINK_USER || "president@demo.apecov-ux.cm", process.env.LINK_PASS || "Demo-Apecov-2026!");
   const priv = await crawl(page, ["/espace"], (p) => p.startsWith("/espace") && !/\/export|\/fichiers\/|\/documents\/[0-9a-f-]{36}$/.test(p));
   await browser.close();
   const all = new Map([...pub, ...priv]);

@@ -51,3 +51,8 @@ export function readableCode(length = 6): string {
   for (let i = 0; i < length; i++) out += alphabet[bytes[i] % alphabet.length];
   return out;
 }
+
+/** Clé HMAC du scellement du journal d'audit (dérivée d'APP_SECRET, jamais stockée). */
+export function auditKey(): Buffer {
+  return deriveKey("audit-chain-v1");
+}

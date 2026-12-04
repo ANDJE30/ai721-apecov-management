@@ -40,6 +40,10 @@ export type AppSettings = {
     quorumPercent: number;
     partialElectionDelayDays: number;
   };
+  security: {
+    /** Fonctions pour lesquelles la double authentification est obligatoire. */
+    mandatory2fa: "ADMIN" | "SIGNATAIRES" | "BUREAU";
+  };
 };
 
 const t = (a: number, b: number, c: number, d: number): Tranche[] => [
@@ -90,5 +94,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
     ],
   },
   governance: { bexMandateYears: 2, quorumPercent: 50, partialElectionDelayDays: 14 },
+  security: { mandatory2fa: "SIGNATAIRES" },
 };
 

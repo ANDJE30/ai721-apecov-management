@@ -85,23 +85,13 @@ export async function validateSessionToken(token: string): Promise<SessionRecord
   return { id: row.id, userId: row.userId, twoFactorPending: row.twoFactorPending };
 }
 
-export async function promoteSession(sessionId: string) {
-  await db
-    .update(sessions)
-    .set({ twoFactorPending: false, expiresAt: new Date(Date.now() + ABSOLUTE_MS), lastSeenAt: new Date() })
-    .where(eq(sessions.id, sessionId));
-  const token = await readSessionToken();
-  if (token) {
-    const jar = await cookies();
-    jar.set(SESSION_COOKIE, token, {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: "lax",
-      path: "/",
-      maxAge: ABSOLUTE_MS / 1000,
-      priority: "high",
-    });
-  }
+/**
+ * Après le second facteur : nouveau jeton (anti-fixation de session).
+ * L'ancienne session « en attente » est supprimée, une session complète est créée.
+ */
+export async function promoteSession(pendingSessionId: string, userId: string) {
+  await db.delete(sessions).where(and(eq(sessions.id, pendingSessionId), eq(sessions.userId, userId)));
+  await createSession(userId);
 }
 
 export async function destroyCurrentSession() {

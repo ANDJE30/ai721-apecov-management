@@ -21,7 +21,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </p>
         </div>
         <p className="relative flex items-center gap-2 text-sm text-brand-200">
-          <ShieldCheck className="size-4" /> Connexion chiffrée, double authentification disponible.
+          <ShieldCheck className="size-4" /> Connexion chiffrée, double authentification, journal d&apos;audit scellé.
         </p>
       </aside>
       <main id="contenu" className="flex flex-col px-4 py-8 sm:px-8">
@@ -33,8 +33,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <Link href="/" className="hover:underline">
             Retour au site public
           </Link>{" "}
-          · <Link href="/confidentialite" className="hover:underline">Confidentialité</Link>
+          · <Link href="/confidentialite" className="hover:underline">Confidentialité</Link> ·{" "}
+          <Link href="/securite" className="hover:underline">
+            Sécurité
+          </Link>
         </p>
+        <p className="mt-1 text-center text-xs text-muted">Une application AI721 · « Per ardua, ad astra »</p>
       </main>
     </div>
   );

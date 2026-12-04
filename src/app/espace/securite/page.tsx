@@ -2,7 +2,7 @@ import { desc, eq } from "drizzle-orm";
 import { Laptop, Smartphone } from "lucide-react";
 import { db } from "@/db";
 import { sessions } from "@/db/schema";
-import { requireUser } from "@/lib/auth/dal";
+import { isTwoFactorMandatory, requireUser } from "@/lib/auth/dal";
 import { Alert, Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { InlineAction } from "@/components/ui/form";
@@ -20,14 +20,21 @@ function device(ua: string | null) {
   return { mobile, label: `${browser}${os ? ` · ${os}` : ""}` };
 }
 
-export default async function SecurityPage({ searchParams }: { searchParams: Promise<{ mdp?: string }> }) {
-  const user = await requireUser();
+export default async function SecurityPage({ searchParams }: { searchParams: Promise<{ mdp?: string; double?: string }> }) {
+  const user = await requireUser({ allowTwoFactorSetup: true });
   const { mdp } = await searchParams;
+  const mandatory = await isTwoFactorMandatory(user.role);
   const list = await db.select().from(sessions).where(eq(sessions.userId, user.id)).orderBy(desc(sessions.lastSeenAt));
   return (
     <>
       <PageHeader title="Sécurité du compte" description={user.email} />
       {mdp ? <Alert tone="success" className="mb-6">Mot de passe modifié. Vos autres sessions ont été fermées.</Alert> : null}
+      {mandatory && !user.totpEnabled ? (
+        <Alert tone="warning" title="Double authentification obligatoire pour votre fonction" className="mb-6">
+          Votre rôle donne accès à la caisse, aux signatures ou à l&apos;administration. Configurez votre application d&apos;authentification ci-dessous : l&apos;espace de gestion
+          s&apos;ouvrira ensuite normalement.
+        </Alert>
+      ) : null}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title="Mot de passe" />
@@ -38,7 +45,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
         <Card>
           <CardHeader title="Double authentification (TOTP)" />
           <CardBody>
-            <TwoFactorSetup enabled={user.totpEnabled} />
+            <TwoFactorSetup enabled={user.totpEnabled} mandatory={mandatory} />
           </CardBody>
         </Card>
       </div>

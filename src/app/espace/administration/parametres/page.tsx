@@ -1,7 +1,7 @@
 import { requirePermission } from "@/lib/auth/dal";
 import { getSettings } from "@/lib/settings";
 import { Alert, Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
-import { AssistanceForm, AssociationForm, DuesForm, FinesForm, GovernanceForm, SeparationForm } from "./settings-forms";
+import { AssistanceForm, AssociationForm, DuesForm, FinesForm, GovernanceForm, SecurityForm, SeparationForm } from "./settings-forms";
 
 export const metadata = { title: "Paramètres" };
 
@@ -58,6 +58,12 @@ export default async function SettingsPage() {
             </CardBody>
           </Card>
         </div>
+        <Card>
+          <CardHeader title="Sécurité des comptes" description="Fonctions tenues d'utiliser un code à 6 chiffres en plus du mot de passe." />
+          <CardBody>
+            <SecurityForm initial={s.security} />
+          </CardBody>
+        </Card>
       </div>
     </>
   );

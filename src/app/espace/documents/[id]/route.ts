@@ -4,6 +4,7 @@ import { documents } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
 import { audit } from "@/lib/audit";
+import { contentDisposition } from "@/lib/security-policy";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
@@ -16,10 +17,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   return new Response(new Uint8Array(doc.data), {
     headers: {
       "Content-Type": doc.mimeType,
-      "Content-Disposition": `${doc.mimeType === "application/pdf" ? "inline" : "attachment"}; filename="${doc.fileName}"`,
+      "Content-Disposition": contentDisposition(doc.mimeType === "application/pdf" ? "inline" : "attachment", doc.fileName),
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, no-store",
       "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      "Cross-Origin-Resource-Policy": "same-origin",
     },
   });
 }

@@ -104,6 +104,7 @@ export async function disableTwoFactorAction(_p: ActionState, form: FormData): P
   return runAction(z.object({ userId: zs.uuid() }), form, async ({ userId }) => {
     const admin = await assertPermission("users:manage");
     await db.update(users).set({ totpEnabled: false, totpSecretEnc: null, recoveryCodes: null }).where(eq(users.id, userId));
+    await destroyAllSessions(userId);
     await audit(admin, "user.2fa_reset", "user", userId);
     return { ok: true, message: "Double authentification désactivée pour ce compte (téléphone perdu, par exemple)." };
   });
@@ -114,7 +115,7 @@ export async function disableTwoFactorAction(_p: ActionState, form: FormData): P
 const num = (min = 0, max = 100_000_000) => z.coerce.number().int().min(min).max(max);
 
 const settingsSchema = z.object({
-  section: z.enum(["association", "dues", "assistance", "fines", "separation", "governance"]),
+  section: z.enum(["association", "dues", "assistance", "fines", "separation", "governance", "security"]),
   payload: z.string().max(20000),
 });
 
@@ -133,6 +134,7 @@ const sectionSchemas = {
   dues: z.object({ monthlyAmount: num(0, 1_000_000), startPeriod: zs.period(), graceMonths: num(0, 12), fiscalYearStartMonth: num(1, 12) }),
   fines: z.object({ absenceMemberDeath: num(0, 1_000_000), absenceOther: num(0, 1_000_000) }),
   governance: z.object({ bexMandateYears: num(1, 10), quorumPercent: num(1, 100), partialElectionDelayDays: num(1, 90) }),
+  security: z.object({ mandatory2fa: z.enum(["ADMIN", "SIGNATAIRES", "BUREAU"]) }),
   separation: z.object({
     minYears: num(0, 60),
     tranches: z.array(z.object({ min: num(0, 80), max: z.union([num(0, 80), z.null()]), amount: num(0, 1_000_000) })).max(10),

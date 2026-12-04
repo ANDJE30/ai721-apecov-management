@@ -3,6 +3,8 @@ import { db } from "@/db";
 import { assistanceRequests, attachments, payments } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
+import { audit } from "@/lib/audit";
+import { contentDisposition } from "@/lib/security-policy";
 
 /** Téléchargement sécurisé d'une pièce jointe : contrôle d'accès selon l'objet propriétaire. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -22,15 +24,20 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } else {
     allowed = can(user.role, "bureau:access");
   }
-  if (!allowed) return new Response("Accès refusé", { status: 403 });
+  if (!allowed) {
+    await audit(user, "file.download_denied", "attachment", id);
+    return new Response("Introuvable", { status: 404 });
+  }
+  await audit(user, "file.download", "attachment", id, { ownerType: file.ownerType });
   return new Response(new Uint8Array(file.data), {
     headers: {
       "Content-Type": file.mimeType,
-      "Content-Disposition": `attachment; filename="${file.fileName}"`,
+      "Content-Disposition": contentDisposition("attachment", file.fileName),
       "Content-Length": String(file.size),
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, no-store",
       "Content-Security-Policy": "default-src 'none'; sandbox",
+      "Cross-Origin-Resource-Policy": "same-origin",
     },
   });
 }

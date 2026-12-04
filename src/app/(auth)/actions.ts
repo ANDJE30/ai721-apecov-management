@@ -3,14 +3,14 @@
 import { redirect } from "next/navigation";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { z } from "zod";
-import * as OTPAuth from "otpauth";
 import { db } from "@/db";
 import { passwordResetTokens, users } from "@/db/schema";
 import { runAction, UserError, zs, type ActionState } from "@/lib/action";
 import { audit } from "@/lib/audit";
-import { decrypt, sha256 } from "@/lib/crypto";
+import { sha256 } from "@/lib/crypto";
 import { burnPasswordCheck, hashPassword, passwordPolicyErrors, verifyPassword } from "@/lib/password";
-import { clearRateLimit, rateLimit } from "@/lib/rate-limit";
+import { clearRateLimit, peekRateLimit, rateLimit } from "@/lib/rate-limit";
+import { checkSecondFactor } from "@/lib/auth/totp";
 import { requestMeta } from "@/lib/request";
 import { createSession, destroyAllSessions, destroyCurrentSession, promoteSession } from "@/lib/auth/session";
 import { getPendingTwoFactor, getCurrentUser } from "@/lib/auth/dal";
@@ -18,6 +18,9 @@ import { getPendingTwoFactor, getCurrentUser } from "@/lib/auth/dal";
 const MAX_FAILS = 5;
 const LOCK_MINUTES = 15;
 const GENERIC = "Adresse e-mail ou mot de passe incorrect.";
+/** Même message que l'adresse existe ou non : le verrouillage ne révèle pas l'existence d'un compte. */
+const LOCKED = `Trop d'échecs pour cette adresse : connexion bloquée ${LOCK_MINUTES} minutes. Contactez l'administrateur si besoin.`;
+const MAX_2FA_FAILS = 10;
 
 function safeNext(next: string | undefined | null): string {
   if (next && next.startsWith("/espace") && !next.startsWith("//") && !next.includes("\\")) return next;
@@ -37,33 +40,37 @@ export async function loginAction(_prev: ActionState, form: FormData): Promise<A
     if (!(await rateLimit(`login-ip:${ip}`, 30, 15 * 60)) || !(await rateLimit(`login-email:${email}`, 10, 15 * 60))) {
       throw new UserError("Trop de tentatives. Patientez quelques minutes avant de réessayer.");
     }
+    const failKey = `login-fail:${email}`;
+    if ((await peekRateLimit(failKey)) >= MAX_FAILS) {
+      await burnPasswordCheck(password);
+      throw new UserError(LOCKED);
+    }
     const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
     if (!user) {
       await burnPasswordCheck(password);
+      const allowed = await rateLimit(failKey, MAX_FAILS - 1, LOCK_MINUTES * 60);
       await audit(null, "auth.login_failed", "user", null, { email, reason: "unknown_email" });
-      throw new UserError(GENERIC);
+      throw new UserError(allowed ? GENERIC : LOCKED);
     }
     if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
-      const minutes = Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60000);
-      throw new UserError(`Compte verrouillé après plusieurs échecs. Réessayez dans ${minutes} min ou contactez l'administrateur.`);
+      await burnPasswordCheck(password);
+      throw new UserError(LOCKED);
     }
     const ok = await verifyPassword(user.passwordHash, password);
     if (!ok) {
+      const allowed = await rateLimit(failKey, MAX_FAILS - 1, LOCK_MINUTES * 60);
       const fails = user.failedLoginCount + 1;
       await db
         .update(users)
-        .set({
-          failedLoginCount: fails >= MAX_FAILS ? 0 : fails,
-          lockedUntil: fails >= MAX_FAILS ? new Date(Date.now() + LOCK_MINUTES * 60000) : null,
-        })
+        .set({ failedLoginCount: allowed ? fails : 0, lockedUntil: allowed ? null : new Date(Date.now() + LOCK_MINUTES * 60000) })
         .where(eq(users.id, user.id));
-      await audit({ id: user.id, displayName: user.displayName }, "auth.login_failed", "user", user.id, { attempts: fails });
-      if (fails >= MAX_FAILS) throw new UserError(`Compte verrouillé ${LOCK_MINUTES} minutes après ${MAX_FAILS} échecs.`);
-      throw new UserError(GENERIC);
+      await audit({ id: user.id, displayName: user.displayName }, allowed ? "auth.login_failed" : "auth.account_locked", "user", user.id, { attempts: fails });
+      throw new UserError(allowed ? GENERIC : LOCKED);
     }
     if (!user.isActive) throw new UserError("Ce compte est désactivé. Contactez le Secrétariat général.");
     await db.update(users).set({ failedLoginCount: 0, lockedUntil: null }).where(eq(users.id, user.id));
     await clearRateLimit(`login-email:${email}`);
+    await clearRateLimit(failKey);
     if (user.totpEnabled && user.totpSecretEnc) {
       await createSession(user.id, { twoFactorPending: true });
       destination = `/connexion/verification?suite=${encodeURIComponent(safeNext(suite))}`;
@@ -92,31 +99,28 @@ export async function verifyTwoFactorAction(_prev: ActionState, form: FormData):
       destination = "/connexion";
       return { ok: true };
     }
-    if (!(await rateLimit(`2fa:${pending.id}`, 6, 10 * 60))) {
-      await destroyCurrentSession();
-      throw new UserError("Trop d'essais. Reconnectez-vous.");
-    }
     const [user] = await db.select().from(users).where(eq(users.id, pending.userId));
     if (!user?.totpSecretEnc) throw new UserError("Double authentification non configurée.");
-    const clean = code.replace(/\s/g, "");
-    let valid = false;
-    if (/^\d{6}$/.test(clean)) {
-      const totp = new OTPAuth.TOTP({ secret: OTPAuth.Secret.fromBase32(decrypt(user.totpSecretEnc)), digits: 6, period: 30 });
-      valid = totp.validate({ token: clean, window: 1 }) !== null;
-    } else {
-      const hashed = sha256(clean.toUpperCase());
-      const codes = user.recoveryCodes ?? [];
-      if (codes.includes(hashed)) {
-        valid = true;
-        await db.update(users).set({ recoveryCodes: codes.filter((c) => c !== hashed) }).where(eq(users.id, user.id));
-        await audit({ id: user.id, displayName: user.displayName }, "auth.recovery_code_used", "user", user.id);
+    // Limite par session et par compte : ouvrir de nouvelles sessions ne donne pas d'essais supplémentaires.
+    const sessionOk = await rateLimit(`2fa:${pending.id}`, 6, 10 * 60);
+    const userOk = await rateLimit(`2fa-user:${user.id}`, MAX_2FA_FAILS, LOCK_MINUTES * 60);
+    if (!sessionOk || !userOk) {
+      if (!userOk) {
+        await db.update(users).set({ lockedUntil: new Date(Date.now() + LOCK_MINUTES * 60000) }).where(eq(users.id, user.id));
+        await audit({ id: user.id, displayName: user.displayName }, "auth.account_locked", "user", user.id, { reason: "2fa" });
       }
+      await destroyCurrentSession();
+      throw new UserError("Trop d'essais. Reconnectez-vous plus tard.");
     }
-    if (!valid) {
+    const result = await checkSecondFactor(user, code);
+    if (result === "replay") throw new UserError("Ce code a déjà servi. Attendez le code suivant de votre application.");
+    if (result === "invalid") {
       await audit({ id: user.id, displayName: user.displayName }, "auth.2fa_failed", "user", user.id);
       throw new UserError("Code incorrect ou expiré.");
     }
-    await promoteSession(pending.id);
+    if (result === "recovery") await audit({ id: user.id, displayName: user.displayName }, "auth.recovery_code_used", "user", user.id);
+    await clearRateLimit(`2fa-user:${user.id}`);
+    await promoteSession(pending.id, user.id);
     await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
     await audit({ id: user.id, displayName: user.displayName }, "auth.login", "user", user.id, { twoFactor: true });
     destination = user.mustChangePassword ? "/espace/securite/mot-de-passe?premiere=1" : safeNext(suite);

@@ -22,6 +22,8 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   keywords: ["APECOV", "Collège Vogt", "Collège François-Xavier Vogt", "association du personnel", "Yaoundé", "Cameroun", "statuts", "règlement intérieur"],
   authors: [{ name: "APECOV" }],
+  creator: "AI721 · Per ardua, ad astra",
+  publisher: "APECOV",
   openGraph: {
     type: "website",
     locale: "fr_CM",

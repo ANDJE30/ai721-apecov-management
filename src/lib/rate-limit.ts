@@ -23,6 +23,15 @@ export async function rateLimit(key: string, limit: number, windowSeconds: numbe
   return row.count <= limit;
 }
 
+/** Compteur actuel d'une clé, sans l'incrémenter (0 si la fenêtre est écoulée). */
+export async function peekRateLimit(key: string): Promise<number> {
+  const [row] = await db
+    .select({ count: rateLimits.count })
+    .from(rateLimits)
+    .where(sql`${rateLimits.key} = ${key} and ${rateLimits.resetAt} > now()`);
+  return row?.count ?? 0;
+}
+
 export async function clearRateLimit(key: string): Promise<void> {
   await db.delete(rateLimits).where(sql`${rateLimits.key} = ${key}`);
 }

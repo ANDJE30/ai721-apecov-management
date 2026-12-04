@@ -6,7 +6,7 @@ import { ChangePasswordForm } from "../security-forms";
 export const metadata = { title: "Choisir un mot de passe" };
 
 export default async function FirstPasswordPage() {
-  const user = await requireUser({ allowPasswordChange: true });
+  const user = await requireUser({ allowPasswordChange: true, allowTwoFactorSetup: true });
   return (
     <>
       <PageHeader title="Choisissez votre mot de passe" description={`Compte ${user.email}`} />

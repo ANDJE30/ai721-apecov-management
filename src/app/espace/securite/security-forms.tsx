@@ -17,7 +17,7 @@ export function ChangePasswordForm() {
   );
 }
 
-export function TwoFactorSetup({ enabled }: { enabled: boolean }) {
+export function TwoFactorSetup({ enabled, mandatory = false }: { enabled: boolean; mandatory?: boolean }) {
   const [start, startAction] = useActionState<ActionState>(startTwoFactorAction, null);
   const { state: confirm, onSubmit: confirmSubmit, pending: confirmPending } = useActionForm(confirmTwoFactorAction);
   const { state: disable, onSubmit: disableSubmit, pending: disablePending } = useActionForm(disableOwnTwoFactorAction);
@@ -41,13 +41,21 @@ export function TwoFactorSetup({ enabled }: { enabled: boolean }) {
         <p className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
           <ShieldCheck className="size-5" /> Activée : un code vous sera demandé à chaque connexion.
         </p>
+        {mandatory ? (
+          <p className="text-sm text-muted">
+            Obligatoire pour votre fonction. En cas de perte du téléphone, connectez-vous avec un code de secours, puis demandez à l&apos;administrateur de réinitialiser la double
+            authentification pour configurer le nouvel appareil.
+          </p>
+        ) : (
         <PendingProvider pending={disablePending}>
         <form onSubmit={disableSubmit} className="max-w-sm space-y-3">
           {disable?.message ? <FormMessage ok={disable.ok} message={disable.message} /> : null}
-          <TextField name="current" type="password" label="Mot de passe pour désactiver" autoComplete="current-password" />
+          <TextField name="current" type="password" label="Mot de passe" autoComplete="current-password" required />
+          <TextField name="code" label="Code à 6 chiffres ou code de secours" inputMode="numeric" autoComplete="one-time-code" maxLength={20} required />
           <SubmitButton variant="outline">Désactiver</SubmitButton>
         </form>
         </PendingProvider>
+        )}
       </div>
     );
   }
@@ -56,7 +64,11 @@ export function TwoFactorSetup({ enabled }: { enabled: boolean }) {
     return (
       <form action={startAction} className="space-y-3">
         {disable?.ok ? <FormMessage ok message={disable.message!} /> : null}
-        <p className="text-sm text-muted">Recommandé pour les membres du Bureau : même si votre mot de passe fuit, personne ne pourra se connecter sans votre téléphone.</p>
+        <p className="text-sm text-muted">
+          {mandatory
+            ? "Obligatoire pour votre fonction : même si votre mot de passe fuit, personne ne pourra se connecter sans votre téléphone."
+            : "Recommandé pour les membres du Bureau : même si votre mot de passe fuit, personne ne pourra se connecter sans votre téléphone."}
+        </p>
         <SubmitButton>Configurer la double authentification</SubmitButton>
       </form>
     );

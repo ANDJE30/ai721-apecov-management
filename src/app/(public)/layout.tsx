@@ -71,6 +71,11 @@ export default async function PublicLayout({ children }: { children: React.React
                 </Link>
               </li>
               <li>
+                <Link href="/securite" className="hover:text-white">
+                  Sécurité et signalement
+                </Link>
+              </li>
+              <li>
                 <ManageCookiesButton className="text-left hover:text-white" />
               </li>
             </ul>
@@ -98,9 +103,12 @@ export default async function PublicLayout({ children }: { children: React.React
           </div>
         </div>
         <div className="border-t border-white/10">
-          <p className="mx-auto max-w-7xl px-4 py-5 text-xs text-brand-300 sm:px-6">
-            © {new Date().getFullYear()} {s.association.acronym}. Statuts adoptés en Assemblée générale le 22 janvier 2020 au Collège Vogt.
-          </p>
+          <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-5 text-xs text-brand-300 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <p>© {new Date().getFullYear()} {s.association.acronym}. Statuts adoptés en Assemblée générale le 22 janvier 2020 au Collège Vogt.</p>
+            <p>
+              Une application <span className="font-semibold text-brand-100">AI721</span> · <span className="italic">« Per ardua, ad astra »</span>
+            </p>
+          </div>
         </div>
       </footer>
       {consent === null ? <CookieBanner /> : null}

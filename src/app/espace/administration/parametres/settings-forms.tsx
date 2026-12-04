@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FormMessage, PendingProvider, SubmitButton, useActionForm } from "@/components/ui/form";
 import type { AppSettings, Tranche } from "@/lib/settings-defaults";
 import { ASSISTANCE_TYPE_LABELS } from "@/lib/format";
+import { TWO_FACTOR_POLICIES, TWO_FACTOR_POLICY_LABELS } from "@/lib/security-policy";
 import { saveSettingsAction } from "../actions";
 
 function Section<K extends keyof AppSettings>({ section, value, children }: { section: K; value: AppSettings[K]; children: React.ReactNode }) {
@@ -94,6 +95,24 @@ export function GovernanceForm({ initial }: { initial: AppSettings["governance"]
         <Num label="Quorum des réunions (%)" value={v.quorumPercent} onChange={(n) => setV({ ...v, quorumPercent: n })} />
         <Num label="Délai des élections partielles (jours)" value={v.partialElectionDelayDays} onChange={(n) => setV({ ...v, partialElectionDelayDays: n })} />
       </div>
+    </Section>
+  );
+}
+
+export function SecurityForm({ initial }: { initial: AppSettings["security"] }) {
+  const [v, setV] = useState(initial);
+  return (
+    <Section section="security" value={v}>
+      <fieldset className="space-y-2">
+        <legend className="label">Double authentification obligatoire pour</legend>
+        {TWO_FACTOR_POLICIES.map((p) => (
+          <label key={p} className="flex items-start gap-2.5 text-sm">
+            <input type="radio" name="mandatory2fa" className="mt-0.5 size-4 accent-brand-700" checked={v.mandatory2fa === p} onChange={() => setV({ mandatory2fa: p })} />
+            <span>{TWO_FACTOR_POLICY_LABELS[p]}</span>
+          </label>
+        ))}
+      </fieldset>
+      <p className="text-xs text-muted">Les titulaires concernés configurent leur application d&apos;authentification à la connexion suivante ; ils ne peuvent plus la désactiver eux-mêmes.</p>
     </Section>
   );
 }

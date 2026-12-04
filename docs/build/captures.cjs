@@ -3,6 +3,7 @@
  * Usage : node docs/build/captures.cjs <dossier> <jeton de carte> [BASE_URL]
  */
 const { chromium, devices } = require("playwright");
+const OTPAuth = require("otpauth");
 const OUT = process.argv[2];
 const TOKEN = process.argv[3];
 const BASE = process.argv[4] || "http://localhost:10000";
@@ -28,11 +29,43 @@ const UA = [
     await p.screenshot({ path: `${OUT}/${name}.jpg`, type: "jpeg", quality: 82, fullPage: full });
     console.log(name);
   }
-  async function login(p, email, pw = DEMO) {
+  // Double authentification des signataires : secret lu à l'enrôlement, un code neuf par connexion (anti-rejeu).
+  const secrets = {};
+  const lastStep = {};
+  async function totpCode(email) {
+    let step = Math.floor(Date.now() / 30000);
+    if (lastStep[email] !== undefined && step <= lastStep[email]) {
+      await new Promise((r) => setTimeout(r, (lastStep[email] + 1) * 30000 - Date.now() + 300));
+      step = Math.floor(Date.now() / 30000);
+    }
+    lastStep[email] = step;
+    return new OTPAuth.TOTP({ secret: OTPAuth.Secret.fromBase32(secrets[email]), digits: 6, period: 30 }).generate();
+  }
+  async function enroll(p, email, before) {
+    await p.getByRole("button", { name: "Configurer la double authentification" }).click();
+    const key = p.locator("p", { hasText: "Clé manuelle" }).locator("code");
+    await key.waitFor();
+    if (before) await before();
+    secrets[email] = (await key.innerText()).trim();
+    await p.getByLabel(/^Code à 6 chiffres/).fill(await totpCode(email));
+    await p.getByRole("button", { name: "Activer" }).click();
+    await p.getByText("Double authentification activée").waitFor();
+  }
+  async function login(p, email, pw = DEMO, hooks = {}) {
     await p.goto(`${BASE}/connexion`, { waitUntil: "networkidle" });
     await p.getByLabel(/^Adresse e-mail/).fill(email);
     await p.getByLabel(/^Mot de passe\s*\*?$/).fill(pw);
-    await Promise.all([p.waitForURL((u) => !u.pathname.startsWith("/connexion")), p.getByRole("button", { name: "Se connecter" }).click()]);
+    await Promise.all([p.waitForURL((u) => u.pathname !== "/connexion"), p.getByRole("button", { name: "Se connecter" }).click()]);
+    if (p.url().includes("/connexion/verification")) {
+      await p.getByLabel(/^Code de vérification/).fill(await totpCode(email));
+      if (hooks.verification) await hooks.verification();
+      await Promise.all([p.waitForURL((u) => !u.pathname.startsWith("/connexion")), p.getByRole("button", { name: "Valider" }).click()]);
+    }
+    await p.reload({ waitUntil: "networkidle" });
+    if (p.url().includes("double=obligatoire")) {
+      if (hooks.mandatory) await hooks.mandatory();
+      await enroll(p, email);
+    }
   }
 
   // Trafic de démonstration pour le tableau Audience (visiteurs ayant accepté la mesure)
@@ -61,6 +94,7 @@ const UA = [
   await p.goto(`${BASE}/conditions-generales`); await shot(p, "09-conditions-generales");
   await p.goto(`${BASE}/confidentialite#cookies`); await shot(p, "09b-confidentialite-cookies");
   await p.goto(`${BASE}/une-adresse-inexistante`); await shot(p, "18-page-404");
+  await p.goto(`${BASE}/securite`); await shot(p, "60-securite-signalement");
   await p.goto(`${BASE}/contact`, { waitUntil: "networkidle" });
   await p.getByLabel(/^E-mail/).fill("pas-un-email");
   await p.getByRole("button", { name: /Envoyer/ }).click();
@@ -112,7 +146,7 @@ const UA = [
 
   // Président
   ({ c, p } = await ctx());
-  await login(p, "president@demo.apecov-ux.cm");
+  await login(p, "president@demo.apecov-ux.cm", DEMO, { mandatory: () => shot(p, "58-2fa-obligatoire") });
   await p.goto(`${BASE}/espace`); await shot(p, "30-bureau-tableau-de-bord", true);
   await p.goto(`${BASE}/espace/assistances`); await shot(p, "31-assistances");
   const ah = await p.locator('main a[href^="/espace/assistances/"]:not([href$="nouvelle"])').first().getAttribute("href");
@@ -147,21 +181,26 @@ const UA = [
   await login(p, "admin@apecov-ux.cm", "Admin-Apecov-2026!");
   await shot(p, "50-admin-premier-mot-de-passe");
   await p.getByLabel(/^Mot de passe actuel/).fill("Admin-Apecov-2026!");
-  await p.getByLabel(/^Nouveau mot de passe/).fill("Vogt-Ora-Labora-2026!");
-  await p.getByLabel(/^Confirmation/).fill("Vogt-Ora-Labora-2026!");
+  await p.getByLabel(/^Nouveau mot de passe/).fill("Mvog-Ada-Soleil-2026!");
+  await p.getByLabel(/^Confirmation/).fill("Mvog-Ada-Soleil-2026!");
   await Promise.all([p.waitForURL("**/espace/securite?mdp=1"), p.getByRole("button", { name: "Changer le mot de passe" }).click()]);
-  await p.getByRole("button", { name: "Configurer la double authentification" }).click();
-  await p.getByText("Clé manuelle").waitFor();
-  await shot(p, "51-admin-2fa");
+  await p.goto(`${BASE}/espace/securite?double=obligatoire`);
+  await enroll(p, "admin@apecov-ux.cm", () => shot(p, "51-admin-2fa"));
+  await shot(p, "51b-codes-secours");
   await p.goto(`${BASE}/espace/administration/utilisateurs`); await shot(p, "52-admin-comptes");
   await p.goto(`${BASE}/espace/administration/parametres`); await shot(p, "53-admin-parametres");
+  const sec = p.locator("section.card").filter({ has: p.getByRole("heading", { name: "Sécurité des comptes" }) }).first();
+  await sec.scrollIntoViewIfNeeded();
+  await sec.screenshot({ path: `${OUT}/53b-politique-2fa.jpg`, type: "jpeg", quality: 82 });
+  console.log("53b-politique-2fa");
   await p.goto(`${BASE}/espace/administration/audit`); await shot(p, "54-admin-audit");
+  await p.goto(`${BASE}/espace/administration/audit?verifier=1`); await shot(p, "54b-audit-integrite");
   await c.close();
 
   // Mode sombre
   ({ c, p } = await ctx());
   await c.addCookies([{ name: "apecov_theme", value: "dark", url: BASE }]);
-  await login(p, "tresorier@demo.apecov-ux.cm");
+  await login(p, "tresorier@demo.apecov-ux.cm", DEMO, { verification: () => shot(p, "59-2fa-verification") });
   await p.goto(`${BASE}/espace`); await shot(p, "55-mode-sombre");
   await c.close();
 

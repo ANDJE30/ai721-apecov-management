@@ -2,7 +2,9 @@
 
 Site vitrine et application de gestion de l'APECOV (Collège François-Xavier Vogt, Yaoundé) : statuts et règlement intérieur en ligne, fichier des membres, cotisations, mains levées, assistances sous 48 heures ouvrables, ordres de paiement à double signature, réunions, élections à bulletin secret, archives, patrimoine et rapports.
 
-Nom de domaine prévu : `apecov-ux.cm`.
+Adresse en service : <https://apecov-ux.onrender.com> (nom de domaine prévu : `apecov-ux.cm`).
+
+Une application AI721 · « Per ardua, ad astra ».
 
 ## Pile technique
 
@@ -37,7 +39,7 @@ Administrateur : `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`, changement de mot d
 npm run typecheck && npm run lint
 npm test                                        # règles métier (ancienneté, membre en règle, 48 h ouvrables, barèmes…)
 npm run build && npm start -- -p 3100 &
-BASE_URL=http://localhost:3100 npm run test:e2e  # 29 parcours Playwright sur une base de démonstration neuve
+BASE_URL=http://localhost:3100 npm run test:e2e  # 37 parcours Playwright sur une base de démonstration neuve
 ```
 
 Pour reproduire un démarrage Render en local :
@@ -86,10 +88,10 @@ Le nom de domaine `.cm` est payant : il s'achète auprès d'un bureau d'enregist
 | Texte alternatif | images décoratives `alt=""`, images informatives décrites | axe-core |
 | Images compressées | logos réduits de 70 à 87 %, AVIF/WebP servis par `next/image` | Lighthouse |
 | Vitesse | polices préchargées (`next/font`), pages rendues côté serveur | Lighthouse mobile 91 à 97 |
-| Contraste | orange de texte #c2410c (5,2:1), variantes claires en mode sombre | axe-core : 0 violation, 50 pages |
+| Contraste | orange de texte #c2410c (5,2:1), variantes claires en mode sombre | axe-core : 0 violation, 52 pages |
 | Mobile | mise en page adaptative, aucun débordement à 360 px | `npm run check:a11y` |
 | Page 404 | page personnalisée avec raccourcis | test de bout en bout |
-| Liens cassés | parcours complet vitrine et espace | `npm run check:links` (419 liens, 0 cassé) |
+| Liens cassés | parcours complet vitrine et espace | `npm run check:links` (420 liens, 0 cassé) |
 | Validation des formulaires | messages français dans le navigateur + Zod côté serveur | test de bout en bout |
 | Anti-spam | champ piège, délai, limitation de débit, filtre de contenu, doublons | test de bout en bout |
 | Mesure d'audience | statistiques internes sans cookie ni IP, après consentement, purge à 13 mois | test de bout en bout |
@@ -102,17 +104,23 @@ Commandes : `npm run check:a11y`, `npm run check:links`, `npm run check:secrets`
 ## Sécurité
 
 - Mots de passe hachés en Argon2id (paramètres OWASP), politique de complexité, mot de passe provisoire à changer à la première connexion.
-- Double authentification TOTP avec 8 codes de secours ; secret chiffré en AES-256-GCM.
-- Sessions stockées hachées (SHA-256) en base, cookie `__Host-` HttpOnly, Secure, SameSite=Lax ; expiration après 3 h d'inactivité et 24 h au maximum ; liste des sessions et révocation.
-- Verrouillage du compte 15 minutes après 5 échecs, limitation de débit en base (connexion, formulaires publics, vérification de carte), réponse identique que le compte existe ou non.
+- Mots interdits dans un nouveau mot de passe : nom de l'association, du collège, suites de clavier.
+- Double authentification TOTP avec 8 codes de secours ; secret chiffré en AES-256-GCM. **Obligatoire** pour les fonctions choisies dans Paramètres → Sécurité des comptes (par défaut : administrateur, Président, Vice-président, Trésorier) : enrôlement imposé à la connexion suivante, désactivation impossible par le titulaire.
+- Anti-rejeu : un code TOTP accepté est refusé s'il est présenté à nouveau ; un code de secours est consommé de façon atomique. 10 codes faux en 15 minutes verrouillent le compte.
+- Sessions stockées hachées (SHA-256) en base, cookie `__Host-` HttpOnly, Secure, SameSite=Lax ; nouveau jeton après le second facteur (anti-fixation) ; autres sessions fermées à l'activation de la 2FA ; expiration après 3 h d'inactivité et 24 h au maximum ; liste des sessions et révocation.
+- Verrouillage 15 minutes après 5 échecs, compté par adresse : le message est le même que le compte existe ou non (pas d'énumération). Limitation de débit en base (connexion, formulaires publics, vérification de carte).
 - Contrôle d'accès par rôle vérifié côté serveur à chaque page, action et téléchargement (9 rôles, 30 permissions).
-- Content-Security-Policy avec nonce par requête, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP/CORP.
+- Content-Security-Policy avec nonce par requête et rapports de violation (`/api/securite/csp`), HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy (`no-referrer` sur les pages à jeton), Permissions-Policy, COOP/CORP, Origin-Agent-Cluster.
+- Redirections HTTPS limitées aux hôtes reconnus (un en-tête `Host` forgé ne détourne rien) ; redirection après connexion limitée à `/espace`.
+- Démarrage refusé en production sans `APP_SECRET` (32 caractères) ni `DATABASE_URL` (`src/instrumentation.ts`).
+- `/.well-known/security.txt` (RFC 9116) et page publique `/securite` de signalement des failles.
 - Validation Zod de toutes les entrées, requêtes paramétrées (Drizzle), protection CSRF native des Server Actions (contrôle d'origine).
-- Fichiers : type réel vérifié par signature binaire, 3 Mo maximum, empreinte SHA-256, téléchargement en pièce jointe sous CSP `sandbox`.
+- Fichiers : type réel vérifié par signature binaire, 3 Mo maximum, empreinte SHA-256 ; PDF à JavaScript, lancement d'application ou fichier incorporé refusés, documents Word à macros refusés ; téléchargement sous CSP `sandbox`, nom de fichier encodé (RFC 6266), accès journalisé.
 - Exports CSV protégés contre l'injection de formules.
 - Séparation des tâches : un ordre de paiement exige la signature du Trésorier et celle du Président ou du Vice-président ; personne ne valide sa propre déclaration de paiement.
 - Vote à bulletin secret : registre des votants et urne dans deux tables sans lien.
-- Journal d'audit de toutes les opérations sensibles (horodatage, utilisateur, adresse IP).
+- Journal d'audit de toutes les opérations sensibles (horodatage, utilisateur, adresse IP), **scellé** : chaque entrée porte un HMAC-SHA256 chaîné à la précédente ; le bouton « Vérifier l'intégrité » détecte toute modification ou suppression faite directement en base.
+- Dépendances : `npm audit` sans vulnérabilité (esbuild de drizzle-kit forcé en 0.25 par `overrides`).
 
 ## Structure
 
