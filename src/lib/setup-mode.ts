@@ -33,7 +33,7 @@ footer{margin-top:20px;font-size:.85rem;color:var(--muted)}
 <p>Le site est installé mais n'est pas encore relié à sa base de données. Il ouvrira normalement dès que la configuration sera terminée.</p>
 <p><strong>Pour l'administrateur</strong>, dans Render (service <code>apecov-ux</code>, onglet <em>Environment</em>), renseignez ${items} :</p>
 <ol>
-<li><code>DATABASE_URL</code> : la chaîne de connexion Neon, qui commence par <code>postgresql://</code> (Neon, bouton <em>Connect</em>).</li>
+<li><code>DATABASE_URL</code> : l'adresse de la base PostgreSQL, qui commence par <code>postgresql://</code> (base Render : <em>Internal Database URL</em> ; base Neon : bouton <em>Connect</em>).</li>
 ${missing.includes("APP_SECRET") ? "<li><code>APP_SECRET</code> : bouton <em>Generate</em> de Render.</li>" : ""}
 <li><em>Save</em>, puis <em>Manual Deploy</em> → <em>Deploy latest commit</em>.</li>
 </ol>
