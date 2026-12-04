@@ -68,6 +68,8 @@ Le fichier `render.yaml` (Blueprint) décrit le service web : Node.js 22, régio
 
 Le nom de domaine `.cm` est payant : il s'achète auprès d'un bureau d'enregistrement agréé par l'ANTIC.
 
+**Déploiement en échec (« Failed deploy »).** Ouvrir le déploiement dans l'onglet **Events** et lire les dernières lignes du journal. Une ligne `[migrate] ÉCHEC :` donne la cause en clair : variable `DATABASE_URL` vide, adresse mal recopiée, mot de passe refusé, hôte introuvable (projet Neon supprimé). Pour la corriger, copier dans Neon (**Connect**) la chaîne qui commence par `postgresql://`, la coller dans **Environment → DATABASE_URL**, enregistrer, puis lancer **Manual Deploy → Deploy latest commit**. Les espaces, les guillemets et la forme `psql '…'` sont acceptés. Tant qu'aucun déploiement n'a réussi, l'adresse `onrender.com` ne répond pas.
+
 **Offre gratuite de Render.** Le service s'endort après 15 minutes sans visite ; la visite suivante attend environ une minute. Deux solutions : passer le service en offre Starter (payante, toujours éveillée), ou faire interroger `/api/sante` toutes les 10 minutes par un service de surveillance, ce qui consomme la quasi-totalité des 750 heures d'instance gratuites mensuelles de l'espace de travail Render.
 
 **Adresse IP des visiteurs.** Le proxy Render ajoute l'adresse du client en fin de `X-Forwarded-For` sans effacer la valeur envoyée par le client ; `CLIENT_IP_STRATEGY=xff-last` (déjà dans `render.yaml`) fait lire la bonne entrée pour la limitation de débit et le journal d'audit.
