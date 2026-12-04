@@ -45,21 +45,18 @@ BASE_URL=http://localhost:3100 npm run test:e2e  # 37 parcours Playwright sur un
 Pour reproduire un démarrage Render en local :
 
 ```bash
-RENDER=true npm run render-build && PORT=10000 RENDER=true npm start
+RENDER=true npm run render-build && PORT=10000 RENDER=true npm run render-start
 ```
 
 `scripts/reset-dev-db.sh` remet une base locale à zéro (refuse toute base distante).
 
 ## Mise en ligne sur Render
 
-Le fichier `render.yaml` (Blueprint) décrit le service web : Node.js 22, région Francfort, offre gratuite, build `npm run render-build` (migrations, données initiales, compilation), démarrage `npm start`, contrôle de santé `/api/sante`, domaines `apecov-ux.cm` et `www.apecov-ux.cm`.
+Le fichier `render.yaml` (Blueprint) décrit le service web et sa base : Node.js 22, région Francfort, offre gratuite, build `npm run render-build` (compilation et contrôle des secrets, sans accès à la base), démarrage `npm run render-start` (migrations, données initiales, puis serveur), contrôle de santé `/api/sante`, domaines `apecov-ux.cm` et `www.apecov-ux.cm`.
 
-1. **Base de données.** Créer un projet sur neon.tech (gratuit, région AWS Europe Francfort) et copier l'URL de connexion. Render Postgres gratuit est déconseillé : la base est supprimée 30 jours après sa création. Le bloc `databases` commenté dans `render.yaml` permet de passer à Render Postgres payant.
-2. **Blueprint.** Sur dashboard.render.com : **New → Blueprint**, connecter GitHub, choisir `andje30/ai721-apecov-management` et la branche à suivre. Render lit `render.yaml` et demande les deux valeurs secrètes :
-   - `DATABASE_URL` : l'URL Neon ;
-   - `SEED_ADMIN_PASSWORD` : 12 caractères minimum, à changer dès la première connexion.
-   `APP_SECRET` est généré par Render. Pour une démonstration, passer `SEED_DEMO` à `true`.
-3. **Apply.** Le premier déploiement crée les tables, les textes officiels et le compte administrateur, puis publie l'application à l'adresse `https://apecov-ux.onrender.com` (Render ajoute un suffixe si le nom est pris).
+1. **Blueprint.** Sur dashboard.render.com : **New → Blueprint**, connecter GitHub, choisir `andje30/ai721-apecov-management` et la branche à suivre. Render crée la base PostgreSQL `apecov-db` et la relie au site (`DATABASE_URL`). Il génère aussi `APP_SECRET` et le mot de passe initial de l'administrateur `SEED_ADMIN_PASSWORD`, lisible dans **apecov-ux → Environment**. La base n'accepte que les connexions venant du réseau privé de Render. Pour une démonstration, passer `SEED_DEMO` à `true`.
+2. **Durée de la base.** Une base Render gratuite expire 30 jours après sa création, puis reste 14 jours en délai de grâce. Pour garder les données, passer `apecov-db` en offre payante (**Upgrade**, données conservées), ou exporter la base vers Neon et coller l'adresse Neon dans `DATABASE_URL`.
+3. **Apply.** Au premier démarrage, le serveur crée les tables, les textes officiels et le compte administrateur `admin@apecov-ux.cm`, puis publie l'application à l'adresse `https://apecov-ux.onrender.com`. À la première connexion, l'administrateur choisit un nouveau mot de passe et configure la double authentification.
 4. **Domaine.** Chez le bureau d'enregistrement du `.cm` :
    - enregistrement `A` pour `apecov-ux.cm` vers `216.24.57.1` ;
    - enregistrement `CNAME` pour `www` vers `apecov-ux.onrender.com` ;
@@ -68,7 +65,7 @@ Le fichier `render.yaml` (Blueprint) décrit le service web : Node.js 22, régio
 
 Le nom de domaine `.cm` est payant : il s'achète auprès d'un bureau d'enregistrement agréé par l'ANTIC.
 
-**Déploiement en échec (« Failed deploy »).** Ouvrir le déploiement dans l'onglet **Events** et lire les dernières lignes du journal. Une ligne `[migrate] ÉCHEC :` donne la cause en clair : variable `DATABASE_URL` vide, adresse mal recopiée, mot de passe refusé, hôte introuvable (projet Neon supprimé). Pour la corriger, copier dans Neon (**Connect**) la chaîne qui commence par `postgresql://`, la coller dans **Environment → DATABASE_URL**, enregistrer, puis lancer **Manual Deploy → Deploy latest commit**. Les espaces, les guillemets et la forme `psql '…'` sont acceptés. Tant qu'aucun déploiement n'a réussi, l'adresse `onrender.com` ne répond pas.
+**Déploiement en échec (« Failed deploy »).** Ouvrir le déploiement dans l'onglet **Events** et lire les dernières lignes du journal. Une ligne `[migrate] ÉCHEC :` donne la cause en clair : adresse mal recopiée, mot de passe refusé, hôte introuvable, base inexistante. Les espaces, les guillemets et la forme `psql '…'` sont acceptés dans `DATABASE_URL`. Si `DATABASE_URL` est vide, le site démarre en mode « mise en service » : chaque page explique ce qu'il faut renseigner, et le site normal reprend au déploiement suivant.
 
 **Offre gratuite de Render.** Le service s'endort après 15 minutes sans visite ; la visite suivante attend environ une minute. Deux solutions : passer le service en offre Starter (payante, toujours éveillée), ou faire interroger `/api/sante` toutes les 10 minutes par un service de surveillance, ce qui consomme la quasi-totalité des 750 heures d'instance gratuites mensuelles de l'espace de travail Render.
 

@@ -1,11 +1,14 @@
 # Blueprint Render de la plateforme APECOV (https://render.com/docs/blueprint-spec)
 # Création : Render > New > Blueprint > dépôt andje30/ai721-apecov-management.
 #
-# Base de données : Render Postgres gratuit est supprimé 30 jours après sa création (puis 14 jours
-# de grâce). Pour les données d'une association, utiliser une base qui dure :
-#   - Neon (gratuit, sans expiration) : coller son URL dans DATABASE_URL lors de la création ;
-#   - ou Render Postgres payant : décommenter le bloc « databases » en bas de fichier et
-#     remplacer DATABASE_URL par « fromDatabase ».
+# Base de données : Render crée la base « apecov-db » (PostgreSQL, Francfort) et la relie au site
+# par DATABASE_URL. Elle n'accepte que les connexions du réseau privé Render (ipAllowList vide).
+# ATTENTION : une base Render gratuite expire 30 jours après sa création (puis 14 jours de grâce).
+# Pour garder les données, passer la base en offre payante (Render > apecov-db > Upgrade, données
+# conservées) ou la remplacer par une base Neon (DATABASE_URL saisie à la main).
+#
+# Le build ne touche pas à la base (le réseau privé n'y est pas joignable) : les migrations et
+# l'initialisation s'exécutent au démarrage du serveur (npm run render-start).
 services:
   - type: web
     name: apecov-ux
@@ -13,7 +16,7 @@ services:
     plan: free # « starter » supprime la mise en veille après 15 min sans visite
     region: frankfurt # région Render la plus proche de Yaoundé
     buildCommand: npm ci --include=dev && npm run render-build
-    startCommand: npm start
+    startCommand: npm run render-start
     healthCheckPath: /api/sante
     autoDeployTrigger: commit
     envVars:
@@ -22,13 +25,15 @@ services:
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
       - key: DATABASE_URL
-        sync: false # URL PostgreSQL (Neon conseillé), saisie à la création du Blueprint
+        fromDatabase:
+          name: apecov-db
+          property: connectionString # adresse interne (réseau privé Render)
       - key: APP_SECRET
         generateValue: true # 256 bits aléatoires générés par Render
       - key: SEED_ADMIN_EMAIL
         value: admin@apecov-ux.cm
       - key: SEED_ADMIN_PASSWORD
-        sync: false # 12 caractères minimum, à changer à la première connexion
+        generateValue: true # mot de passe initial lisible dans Environment ; changement exigé à la première connexion
       - key: SEED_DEMO
         value: "false" # "true" pour charger les comptes et données de démonstration
       - key: CLIENT_IP_STRATEGY
@@ -43,15 +48,11 @@ services:
       - apecov-ux.cm
       - www.apecov-ux.cm
 
-# databases:
-#   - name: apecov-db
-#     plan: basic-256mb
-#     region: frankfurt
-#     databaseName: apecov
-#     user: apecov
-#     postgresMajorVersion: "16"
-# puis, dans envVars du service, remplacer DATABASE_URL par :
-#      - key: DATABASE_URL
-#        fromDatabase:
-#          name: apecov-db
-#          property: connectionString
+databases:
+  - name: apecov-db
+    plan: free # expire après 30 jours : passer en « basic-256mb » (payant) pour garder les données
+    region: frankfurt
+    databaseName: apecov
+    user: apecov
+    postgresMajorVersion: "16"
+    ipAllowList: [] # aucune connexion depuis Internet : seul le site (réseau privé) y accède

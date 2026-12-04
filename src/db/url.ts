@@ -84,5 +84,7 @@ export function explainDatabaseError(err: unknown): string {
 /** Erreurs passagères (base Neon en train de se réveiller, réseau) qui méritent un nouvel essai. */
 export function isTransientDatabaseError(err: unknown): boolean {
   const codes = chain(err).map((e) => e.code);
-  return codes.some((c) => c === "ECONNRESET" || c === "ETIMEDOUT" || c === "CONNECT_TIMEOUT" || c === "EAI_AGAIN" || c === "57P03");
+  // ECONNREFUSED / ENOTFOUND : au premier déploiement, la base Render est créée en même temps que le site.
+  const transient = ["ECONNRESET", "ECONNREFUSED", "ENOTFOUND", "ETIMEDOUT", "CONNECT_TIMEOUT", "EAI_AGAIN", "57P03"];
+  return codes.some((c) => c !== undefined && transient.includes(c));
 }

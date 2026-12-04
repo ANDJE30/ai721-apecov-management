@@ -36,3 +36,15 @@ test("Erreurs de base expliquées sans fuite", () => {
   assert.equal(isTransientDatabaseError(Object.assign(new Error("x"), { cause: { code: "ECONNRESET" } })), true);
   assert.equal(isTransientDatabaseError(auth), false);
 });
+
+test("Mise en service : seulement en production sans base, page sans script", async () => {
+  const { setupMode, setupPageHtml } = await import("../../src/lib/setup-mode");
+  assert.equal(setupMode({ NODE_ENV: "production", DATABASE_URL: "" }), true);
+  assert.equal(setupMode({ NODE_ENV: "production", DATABASE_URL: NEON }), false);
+  assert.equal(setupMode({ NODE_ENV: "development", DATABASE_URL: "" }), false);
+  const html = setupPageHtml({ APP_SECRET: "" });
+  assert.match(html, /DATABASE_URL/);
+  assert.match(html, /APP_SECRET/);
+  assert.ok(!/<script/i.test(html));
+  assert.ok(!setupPageHtml({ APP_SECRET: "x".repeat(44) }).includes("<li><code>APP_SECRET"));
+});

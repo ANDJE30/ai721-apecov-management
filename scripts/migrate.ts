@@ -31,9 +31,11 @@ function fail(message: string): never {
 async function main() {
   const url = normalizeDatabaseUrl(process.env.DATABASE_URL);
   if (!url) {
-    // Sur Render, continuer sans base produirait un serveur qui refuse de démarrer : autant le dire ici.
-    if (process.env.RENDER) fail("la variable DATABASE_URL est vide.");
-    console.warn("[migrate] DATABASE_URL absent : migration ignorée.");
+    console.warn(
+      process.env.RENDER
+        ? `[migrate] ATTENTION : DATABASE_URL est vide. Le site démarrera en mode « mise en service » (page d'explication) jusqu'à ce que la base soit renseignée.\n[migrate] ${HINT}`
+        : "[migrate] DATABASE_URL absent : migration ignorée.",
+    );
     return;
   }
   const problem = databaseUrlProblem(url);
@@ -41,7 +43,7 @@ async function main() {
   assertNonDestructive("./drizzle");
   console.log(`[migrate] Base : ${describeDatabaseUrl(url)}`);
 
-  // Une base Neon gratuite en veille peut refuser la première connexion : jusqu'à 4 essais.
+  // Base en veille (Neon) ou en cours de création (Render, premier déploiement) : jusqu'à 6 essais, environ 45 s.
   for (let attempt = 1; ; attempt++) {
     const sql = postgres(url, { onnotice: () => {}, max: 1, prepare: false, connect_timeout: 20, ssl: sslFor(url) });
     try {
@@ -52,7 +54,7 @@ async function main() {
       return;
     } catch (err) {
       await sql.end({ timeout: 1 }).catch(() => {});
-      if (attempt < 4 && isTransientDatabaseError(err)) {
+      if (attempt < 6 && isTransientDatabaseError(err)) {
         console.warn(`[migrate] Essai ${attempt} : ${explainDatabaseError(err)} ; nouvel essai dans ${attempt * 3} s.`);
         await new Promise((r) => setTimeout(r, attempt * 3000));
         continue;

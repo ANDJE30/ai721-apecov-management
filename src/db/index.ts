@@ -21,9 +21,29 @@ function createClient() {
   });
 }
 
-const client = globalForDb.pgClient ?? createClient();
-if (process.env.NODE_ENV !== "production") globalForDb.pgClient = client;
+function makeDb(client: ReturnType<typeof postgres>) {
+  return drizzle(client, { schema, casing: "snake_case" });
+}
+export type DB = ReturnType<typeof makeDb>;
 
-export const db = drizzle(client, { schema, casing: "snake_case" });
-export type DB = typeof db;
+let instance: DB | undefined;
+
+/** Connexion ouverte au premier usage : importer ce module ne demande pas de base (build, mode mise en service). */
+function getDb(): DB {
+  if (!instance) {
+    const client = globalForDb.pgClient ?? createClient();
+    if (process.env.NODE_ENV !== "production") globalForDb.pgClient = client;
+    instance = makeDb(client);
+  }
+  return instance;
+}
+
+export const db: DB = new Proxy({} as DB, {
+  get(_target, prop) {
+    if (prop === "then") return undefined; // n'est pas une promesse : ne pas ouvrir de connexion pour un test de « thenable »
+    const real = getDb();
+    const value = Reflect.get(real, prop, real);
+    return typeof value === "function" ? value.bind(real) : value;
+  },
+});
 export { schema };

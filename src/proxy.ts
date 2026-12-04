@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { redirectHost } from "@/lib/security-policy";
+import { setupMode, setupPageHtml } from "@/lib/setup-mode";
 
 const SESSION_COOKIES = ["__Host-apecov_session", "apecov_session"];
 /** Pages jamais mises en cache ni indexées (données personnelles, jetons dans l'adresse). */
@@ -19,6 +20,19 @@ export function proxy(request: NextRequest) {
   // vers un hôte reconnu seulement (un en-tête Host forgé ne peut pas détourner la redirection).
   if (process.env.NODE_ENV === "production" && !local && request.headers.get("x-forwarded-proto") === "http") {
     return NextResponse.redirect(`https://${redirectHost(host, process.env)}${pathname}${search}`, 308);
+  }
+  // Mise en service : sans base de données, toute page explique ce qui manque (le contrôle de santé, hors proxy, reste à 200).
+  if (setupMode()) {
+    return new NextResponse(setupPageHtml(), {
+      status: 503,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Retry-After": "600",
+        "X-Robots-Tag": "noindex",
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+      },
+    });
   }
   // Domaine canonique (CANONICAL_HOST=apecov-ux.cm) : www et l'adresse *.onrender.com y renvoient.
   const canonical = process.env.CANONICAL_HOST?.toLowerCase();

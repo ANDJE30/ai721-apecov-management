@@ -3,6 +3,7 @@ import { cache } from "react";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { settings } from "@/db/schema";
+import { normalizeDatabaseUrl } from "@/db/url";
 
 import { DEFAULT_SETTINGS, type AppSettings } from "./settings-defaults";
 export { DEFAULT_SETTINGS };
@@ -16,6 +17,8 @@ function merge<T extends object>(base: T, value: unknown): T {
 }
 
 export const getSettings = cache(async (): Promise<AppSettings> => {
+  // Sans base (compilation, mise en service) : valeurs par défaut, sans tenter de connexion.
+  if (!normalizeDatabaseUrl(process.env.DATABASE_URL)) return { ...DEFAULT_SETTINGS };
   const rows = await db.select().from(settings);
   const map = new Map(rows.map((r) => [r.key, r.value]));
   const out = { ...DEFAULT_SETTINGS };
