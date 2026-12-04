@@ -8,7 +8,7 @@
 # conservées) ou la remplacer par une base Neon (DATABASE_URL saisie à la main).
 #
 # Le build ne touche pas à la base (le réseau privé n'y est pas joignable) : les migrations et
-# l'initialisation s'exécutent au démarrage du serveur (npm run render-start).
+# l'initialisation s'exécutent au démarrage du serveur (npm start).
 services:
   - type: web
     name: apecov-ux
@@ -16,7 +16,7 @@ services:
     plan: free # « starter » supprime la mise en veille après 15 min sans visite
     region: frankfurt # région Render la plus proche de Yaoundé
     buildCommand: npm ci --include=dev && npm run render-build
-    startCommand: npm run render-start
+    startCommand: npm start # migrations et initialisation, puis serveur
     healthCheckPath: /api/sante
     autoDeployTrigger: commit
     envVars:

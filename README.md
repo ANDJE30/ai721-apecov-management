@@ -45,14 +45,14 @@ BASE_URL=http://localhost:3100 npm run test:e2e  # 37 parcours Playwright sur un
 Pour reproduire un démarrage Render en local :
 
 ```bash
-RENDER=true npm run render-build && PORT=10000 RENDER=true npm run render-start
+RENDER=true npm run render-build && PORT=10000 RENDER=true npm start
 ```
 
 `scripts/reset-dev-db.sh` remet une base locale à zéro (refuse toute base distante).
 
 ## Mise en ligne sur Render
 
-Le fichier `render.yaml` (Blueprint) décrit le service web et sa base : Node.js 22, région Francfort, offre gratuite, build `npm run render-build` (compilation et contrôle des secrets, sans accès à la base), démarrage `npm run render-start` (migrations, données initiales, puis serveur), contrôle de santé `/api/sante`, domaines `apecov-ux.cm` et `www.apecov-ux.cm`.
+Le fichier `render.yaml` (Blueprint) décrit le service web et sa base : Node.js 22, région Francfort, offre gratuite, build `npm run render-build` (compilation et contrôle des secrets, sans accès à la base), démarrage `npm start` (migrations, données initiales, puis serveur), contrôle de santé `/api/sante`, domaines `apecov-ux.cm` et `www.apecov-ux.cm`.
 
 1. **Blueprint.** Sur dashboard.render.com : **New → Blueprint**, connecter GitHub, choisir `andje30/ai721-apecov-management` et la branche à suivre. Render crée la base PostgreSQL `apecov-db` et la relie au site (`DATABASE_URL`). Il génère aussi `APP_SECRET` et le mot de passe initial de l'administrateur `SEED_ADMIN_PASSWORD`, lisible dans **apecov-ux → Environment**. La base n'accepte que les connexions venant du réseau privé de Render. Pour une démonstration, passer `SEED_DEMO` à `true`.
 2. **Durée de la base.** Une base Render gratuite expire 30 jours après sa création, puis reste 14 jours en délai de grâce. Pour garder les données, passer `apecov-db` en offre payante (**Upgrade**, données conservées), ou exporter la base vers Neon et coller l'adresse Neon dans `DATABASE_URL`.
